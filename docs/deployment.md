@@ -51,10 +51,10 @@ An account created before email verification existed is asked for a code at its 
 
 1. Check that the pull request is green. The version now live keeps running after its database is migrated, so a new migration must not remove or rename anything that version uses.
 2. In Neon, create a branch of the production database. This is the backup.
-3. Apply the migrations from the pull request branch. In PowerShell:
+3. Apply the migrations from the pull request branch. In PowerShell, which asks for the URL and keeps it out of the history:
 
    ```powershell
-   $env:MIGRATION_DATABASE_URL = '<direct Neon URL>'
+   $env:MIGRATION_DATABASE_URL = [Net.NetworkCredential]::new('', (Read-Host 'Direct Neon URL' -AsSecureString)).Password
    npm run db:migrate
    Remove-Item Env:MIGRATION_DATABASE_URL
    ```
