@@ -6,9 +6,9 @@ import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 
-const adminUrl = process.env.HABITFLOW_TEST_ADMIN_URL;
+const adminUrl = process.env.LIFEOS_TEST_ADMIN_URL;
 if (!adminUrl)
-  throw new Error('Set HABITFLOW_TEST_ADMIN_URL to a local disposable PostgreSQL server.');
+  throw new Error('Set LIFEOS_TEST_ADMIN_URL to a local disposable PostgreSQL server.');
 const parsed = new URL(adminUrl);
 if (!['127.0.0.1', 'localhost', '[::1]'].includes(parsed.hostname))
   throw new Error('Test database must be local.');
@@ -21,7 +21,7 @@ const connection = {
 };
 const admin = postgres({ ...connection, database: parsed.pathname.slice(1), max: 1 });
 const created = [];
-const oldMigrations = await mkdtemp(join(tmpdir(), 'habitflow-old-migrations-'));
+const oldMigrations = await mkdtemp(join(tmpdir(), 'lifeos-old-migrations-'));
 try {
   const folder = 'lib/db/migrations';
   for (let i = 0; i <= 6; i++) {
@@ -37,7 +37,7 @@ try {
   await writeFile(join(oldMigrations, 'meta', '_journal.json'), JSON.stringify(journal));
 
   for (const upgrade of [false, true]) {
-    const name = `habitflow_p0_test_${crypto.randomUUID().replaceAll('-', '')}`;
+    const name = `lifeos_p0_test_${crypto.randomUUID().replaceAll('-', '')}`;
     await admin.unsafe(`CREATE DATABASE "${name}"`);
     created.push(name);
     const sql = postgres({ ...connection, database: name, max: 2 });

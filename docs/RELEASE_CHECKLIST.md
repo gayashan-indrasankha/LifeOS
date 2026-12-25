@@ -1,4 +1,4 @@
-﻿# P4 release verification
+# P4 release verification
 
 ## Latest verification â€” 2026-10-09
 

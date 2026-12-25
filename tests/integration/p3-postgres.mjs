@@ -4,8 +4,8 @@ import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 
-const url = process.env.HABITFLOW_TEST_ADMIN_URL;
-if (!url) throw new Error('Set HABITFLOW_TEST_ADMIN_URL to a local PostgreSQL admin database.');
+const url = process.env.LIFEOS_TEST_ADMIN_URL;
+if (!url) throw new Error('Set LIFEOS_TEST_ADMIN_URL to a local PostgreSQL admin database.');
 const parsed = new URL(url);
 if (!['127.0.0.1', 'localhost', '[::1]'].includes(parsed.hostname))
   throw new Error('A local test server is required.');
@@ -16,7 +16,7 @@ const connection = {
   password: decodeURIComponent(parsed.password),
 };
 const admin = postgres({ ...connection, database: parsed.pathname.slice(1), max: 1 });
-const name = `habitflow_p3_test_${randomUUID().replaceAll('-', '')}`;
+const name = `lifeos_p3_test_${randomUUID().replaceAll('-', '')}`;
 let created = false;
 try {
   await admin.unsafe(`CREATE DATABASE "${name}"`);

@@ -10,9 +10,9 @@ let database;
 let server;
 let closing = false;
 
-if (process.env.HABITFLOW_DESKTOP_DATA_DIR) {
-  mkdirSync(process.env.HABITFLOW_DESKTOP_DATA_DIR, { recursive: true });
-  app.setPath('userData', process.env.HABITFLOW_DESKTOP_DATA_DIR);
+if (process.env.LIFEOS_DESKTOP_DATA_DIR) {
+  mkdirSync(process.env.LIFEOS_DESKTOP_DATA_DIR, { recursive: true });
+  app.setPath('userData', process.env.LIFEOS_DESKTOP_DATA_DIR);
 } else {
   const previousDataDir = path.join(app.getPath('appData'), 'HabitFlow');
   if (existsSync(path.join(previousDataDir, 'database'))) app.setPath('userData', previousDataDir);
@@ -132,7 +132,7 @@ async function startLocalServer(dataDir) {
       HOSTNAME: '127.0.0.1',
       PORT: String(port),
       DATABASE_URL: database.url,
-      HABITFLOW_EMBEDDED_DB: '1',
+      LIFEOS_EMBEDDED_DB: '1',
       BETTER_AUTH_URL: origin,
       NEXT_PUBLIC_APP_URL: origin,
       BETTER_AUTH_SECRET: persistentAuthSecret(dataDir),

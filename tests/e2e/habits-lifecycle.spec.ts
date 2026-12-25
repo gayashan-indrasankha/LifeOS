@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('habit editing, ordering, archive, and restore preserve completion history', async ({
   page,
 }) => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = Date.now();
   const first = `First habit ${tag}`;
   const renamed = `Renamed habit ${tag}`;

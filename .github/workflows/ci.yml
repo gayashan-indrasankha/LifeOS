@@ -22,17 +22,17 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: habitflow_ci
-          POSTGRES_PASSWORD: habitflow_ci_only
-          POSTGRES_DB: habitflow_ci
+          POSTGRES_USER: lifeos_ci
+          POSTGRES_PASSWORD: lifeos_ci_only
+          POSTGRES_DB: lifeos_ci
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U habitflow_ci -d habitflow_ci"
+          --health-cmd "pg_isready -U lifeos_ci -d lifeos_ci"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      HABITFLOW_TEST_ADMIN_URL: postgresql://habitflow_ci:habitflow_ci_only@127.0.0.1:5432/habitflow_ci
-      DATABASE_URL: postgresql://habitflow_ci:habitflow_ci_only@127.0.0.1:5432/habitflow_ci
+      LIFEOS_TEST_ADMIN_URL: postgresql://lifeos_ci:lifeos_ci_only@127.0.0.1:5432/lifeos_ci
+      DATABASE_URL: postgresql://lifeos_ci:lifeos_ci_only@127.0.0.1:5432/lifeos_ci
       BETTER_AUTH_SECRET: ci-only-build-secret-never-used-outside-tests
       BETTER_AUTH_URL: http://localhost:3100
       NEXT_PUBLIC_APP_URL: http://localhost:3100
@@ -64,11 +64,11 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser regression suite
         env:
-          HABITFLOW_TEST_NOW: '2026-10-08T12:00:00Z'
+          LIFEOS_TEST_NOW: '2026-10-08T12:00:00Z'
         run: npm run test:e2e
       - name: Local midnight boundary
         env:
-          HABITFLOW_TEST_NOW: '2026-10-08T18:40:00Z'
+          LIFEOS_TEST_NOW: '2026-10-08T18:40:00Z'
         run: npm run test:e2e -- timezone-midnight.spec.ts
       - name: Upload failure screenshots
         if: failure()

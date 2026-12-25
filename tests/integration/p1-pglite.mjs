@@ -8,7 +8,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { sql } from 'drizzle-orm';
 
 const migrations = 'lib/db/migrations';
-const old = await mkdtemp(join(tmpdir(), 'habitflow-p1-pglite-'));
+const old = await mkdtemp(join(tmpdir(), 'lifeos-p1-pglite-'));
 const client = new PGlite();
 try {
   for (const file of await readdir(migrations))
@@ -42,7 +42,7 @@ try {
   assert.equal(revision.rows[0].is_fixed, true);
   await db.transaction(async (tx) => {
     await tx.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${'habitflow-schedule:owner'}, 0))`,
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${'lifeos-schedule:owner'}, 0))`,
     );
     await tx.execute(sql`UPDATE goals SET archived_at = now() WHERE id = ${goal.rows[0].id}`);
   });

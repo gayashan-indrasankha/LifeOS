@@ -195,7 +195,7 @@ export async function manageTimeOffAction(
     return fail('Plan time off for today or later.');
   const result = await db.transaction(async (tx) => {
     await tx.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`habitflow-schedule:${userId}`}, 0))`,
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`lifeos-schedule:${userId}`}, 0))`,
     );
     let existing = value.id
       ? (
@@ -419,7 +419,7 @@ export async function manageOptionalGymAction(
   const value = parsed.data;
   const result = await db.transaction(async (tx) => {
     await tx.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`habitflow-schedule:${userId}`}, 0))`,
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`lifeos-schedule:${userId}`}, 0))`,
     );
     const rules = await tx.select().from(timeBlocks).where(eq(timeBlocks.userId, userId));
     const revisions = await tx

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 test('the local calendar day is eligible when UTC is still yesterday', async ({ page }) => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
-  const instant = new Date(process.env.HABITFLOW_TEST_NOW ?? '2026-10-08T12:30:00Z');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
+  const instant = new Date(process.env.LIFEOS_TEST_NOW ?? '2026-10-08T12:30:00Z');
   const parts = new Intl.DateTimeFormat('en', {
     timeZone: 'Asia/Colombo',
     year: 'numeric',

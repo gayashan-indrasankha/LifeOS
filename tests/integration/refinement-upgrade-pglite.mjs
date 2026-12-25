@@ -7,7 +7,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
 const source = 'lib/db/migrations';
-const temp = await mkdtemp(join(tmpdir(), 'habitflow-refinement-'));
+const temp = await mkdtemp(join(tmpdir(), 'lifeos-refinement-'));
 const client = new PGlite();
 try {
   const { mkdir } = await import('node:fs/promises');

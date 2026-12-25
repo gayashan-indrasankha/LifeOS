@@ -248,7 +248,7 @@ public class MainActivity extends Activity {
             builder.directory(runtime);
             builder.redirectErrorStream(true);
             builder.environment().put("PORT", Integer.toString(port));
-            builder.environment().put("HABITFLOW_ANDROID_DATA_DIR", dataDir.getAbsolutePath());
+            builder.environment().put("LIFEOS_ANDROID_DATA_DIR", dataDir.getAbsolutePath());
             builder.environment().put("HOME", getFilesDir().getAbsolutePath());
             builder.environment().put("TMPDIR", getCacheDir().getAbsolutePath());
             server = builder.start();

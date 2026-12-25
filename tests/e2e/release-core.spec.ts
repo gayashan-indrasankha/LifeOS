@@ -15,7 +15,7 @@ async function register(page: Page, label: string) {
 }
 
 test.beforeEach(() => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
 });
 
 test('invalid credentials and a cleared session cannot open private routes or export', async ({

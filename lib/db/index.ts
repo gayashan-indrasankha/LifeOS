@@ -1,4 +1,4 @@
-﻿import { drizzle } from 'drizzle-orm/postgres-js';
+import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from './schema';
 import { parseServerEnv } from '@/lib/env';
@@ -17,11 +17,7 @@ const connection =
     // Cloud pages issue independent reads in parallel. A single connection
     // serializes every read across a transcontinental round trip.
     max:
-      process.env.HABITFLOW_EMBEDDED_DB === '1'
-        ? 1
-        : process.env.NODE_ENV === 'production'
-          ? 5
-          : 10,
+      process.env.LIFEOS_EMBEDDED_DB === '1' ? 1 : process.env.NODE_ENV === 'production' ? 5 : 10,
     prepare: false,
     connect_timeout: 10,
     idle_timeout: 20,

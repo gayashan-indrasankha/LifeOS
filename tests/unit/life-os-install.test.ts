@@ -33,7 +33,7 @@ const count = async (table: string, user = 'owner') =>
 
 describe('Personal Life OS isolated PGlite installation', () => {
   beforeAll(async () => {
-    process.env.HABITFLOW_TEST_NOW = '2026-10-09T06:00:00Z';
+    process.env.LIFEOS_TEST_NOW = '2026-10-09T06:00:00Z';
     client = new PGlite();
     state.db = drizzle({ client, schema });
     await migrate(state.db as ReturnType<typeof drizzle>, {
@@ -45,7 +45,7 @@ describe('Personal Life OS isolated PGlite installation', () => {
   }, 120_000);
   afterAll(async () => {
     await client?.close();
-    delete process.env.HABITFLOW_TEST_NOW;
+    delete process.env.LIFEOS_TEST_NOW;
   });
 
   it('previews without writes, installs linked data, and repeats without duplicates', async () => {

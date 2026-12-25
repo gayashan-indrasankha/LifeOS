@@ -8,7 +8,7 @@ export const maxDuration = 300;
 export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) return new Response('Unauthorized', { status: 401 });
-  if (process.env.HABITFLOW_EMBEDDED_DB === '1') {
+  if (process.env.LIFEOS_EMBEDDED_DB === '1') {
     return new Response('Real-time cloud updates are unavailable locally.', { status: 404 });
   }
 

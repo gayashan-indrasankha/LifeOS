@@ -12,10 +12,10 @@ assert(
   (await readdir(output)).includes(installerName),
   `Expected built installer ${installerName}.`,
 );
-const executablePath = process.env.HABITFLOW_DESKTOP_EXE
-  ? resolve(process.env.HABITFLOW_DESKTOP_EXE)
+const executablePath = process.env.LIFEOS_DESKTOP_EXE
+  ? resolve(process.env.LIFEOS_DESKTOP_EXE)
   : join(output, 'win-unpacked', 'LifeOS.exe');
-const dataDir = await mkdtemp(join(tmpdir(), 'habitflow-portable-'));
+const dataDir = await mkdtemp(join(tmpdir(), 'lifeos-portable-'));
 const password = 'Portable-test-password-42';
 const email = `portable-${Date.now()}@example.test`;
 const habit = `Portable habit ${Date.now()}`;
@@ -39,7 +39,7 @@ async function closeCleanly(window) {
 function desktopEnvironment() {
   const environment = {
     ...process.env,
-    HABITFLOW_DESKTOP_DATA_DIR: dataDir,
+    LIFEOS_DESKTOP_DATA_DIR: dataDir,
     DATABASE_URL: 'postgresql://127.0.0.1:1/must-not-connect',
   };
   delete environment.ELECTRON_RUN_AS_NODE;
@@ -169,7 +169,7 @@ try {
   const resolved = await realpath(dataDir);
   if (
     dirname(resolved) !== (await realpath(tmpdir())) ||
-    !basename(resolved).startsWith('habitflow-portable-')
+    !basename(resolved).startsWith('lifeos-portable-')
   )
     throw new Error('Unsafe portable test cleanup path.');
   await rm(resolved, { recursive: true, force: true });

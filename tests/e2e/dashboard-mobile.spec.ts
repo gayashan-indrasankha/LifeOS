@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('Home dashboard stays usable from small phones through desktop', async ({ page }) => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   test.setTimeout(240_000);
   await page.goto('/register');
   await page.waitForLoadState('networkidle');

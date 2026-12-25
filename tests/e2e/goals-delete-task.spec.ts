@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('a mistaken task can be deleted without leaving a gap in Today', async ({ page }) => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = Date.now();
   const mistaken = `Mistaken task ${tag}`;
   const keep = `Keep task ${tag}`;
@@ -50,7 +50,7 @@ test('a mistaken task can be deleted without leaving a gap in Today', async ({ p
 });
 
 test('one account cannot delete another account’s task', async ({ page, browser }) => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = Date.now();
 
   async function register(target: typeof page, label: string) {

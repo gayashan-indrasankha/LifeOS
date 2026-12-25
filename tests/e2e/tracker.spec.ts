@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('monthly tracker toggles and persists completion across desktop and mobile', async ({
   page,
 }) => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const suffix = Date.now();
   const habitName = `Tracker habit ${suffix}`;
   const habitDescription = 'The full details for this habit stay readable in the tracker.';

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('Week stays focused on tasks', async ({ page }) => {
   test.setTimeout(120_000);
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   await page.goto('/register');
   await page.getByLabel('Your name').fill('Week Tester');
   await page.getByLabel('Email address').fill(`week-${Date.now()}@example.test`);

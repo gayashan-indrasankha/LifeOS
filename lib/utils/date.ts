@@ -1,4 +1,4 @@
-﻿import {
+import {
   format,
   parseISO,
   startOfMonth,
@@ -45,7 +45,7 @@ export function getTodayInTimezone(timezone: string): Date {
 }
 
 export function serverNow(): Date {
-  const fixture = process.env.NODE_ENV !== 'production' && process.env.HABITFLOW_TEST_NOW;
+  const fixture = process.env.NODE_ENV !== 'production' && process.env.LIFEOS_TEST_NOW;
   return fixture ? new Date(fixture) : new Date();
 }
 

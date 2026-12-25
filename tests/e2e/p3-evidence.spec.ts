@@ -17,7 +17,7 @@ test('projects show milestone progress without a separate quality review link', 
   page,
 }) => {
   test.setTimeout(240_000);
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = await register(page, 'p3-milestone');
   await page.goto('/goals?view=projects');
   await page.getByText('Add a project').click();
@@ -42,7 +42,7 @@ test('projects show milestone progress without a separate quality review link', 
 
 test('interview, English, and weight practice can be managed on mobile', async ({ page }) => {
   test.setTimeout(240_000);
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   await register(page, 'p3-skills');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/goals/evidence');
@@ -173,7 +173,7 @@ test('interview, English, and weight practice can be managed on mobile', async (
 });
 
 test('an opportunity can be created at a selected stage', async ({ page }) => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   await register(page, 'p3-app-stage');
   await page.goto('/goals/evidence');
   const create = page
@@ -214,7 +214,7 @@ test('application stages, follow-up task, and ownership remain private', async (
   browser,
 }) => {
   test.setTimeout(240_000);
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   await register(page, 'p3-app-owner');
   await page.goto('/goals/evidence');
   await expect(

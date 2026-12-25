@@ -272,7 +272,7 @@ export async function previewPersonalLifeOs(userId: string, options: SetupOption
 export async function installPersonalLifeOs(userId: string, options: SetupOptions) {
   return db.transaction(async (tx) => {
     await tx.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`habitflow-setup:${userId}`}, 0))`,
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`lifeos-setup:${userId}`}, 0))`,
     );
     const plan = await inspect(tx, userId, options);
     const allowed = (type: string, key: string) =>

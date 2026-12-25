@@ -1038,7 +1038,7 @@ export async function createBlockAction(
   if (!parsed.success) return invalid(parsed.error);
   const result = await db.transaction(async (db) => {
     await db.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`habitflow-schedule:${userId}`}, 0))`,
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`lifeos-schedule:${userId}`}, 0))`,
     );
     if (
       parsed.data.taskId &&
@@ -1144,7 +1144,7 @@ export async function updateBlockStatusAction(
   if (effectiveDate < today) return fail('Changes must begin today or later.');
   const result = await db.transaction(async (db) => {
     await db.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`habitflow-schedule:${userId}`}, 0))`,
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`lifeos-schedule:${userId}`}, 0))`,
     );
     const [block] = await db
       .select()
@@ -1238,7 +1238,7 @@ export async function editBlockAction(
     return fail('End date must be on or after the effective date.');
   const result = await db.transaction(async (db) => {
     await db.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`habitflow-schedule:${userId}`}, 0))`,
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`lifeos-schedule:${userId}`}, 0))`,
     );
     const [block] = await db
       .select()
@@ -1419,7 +1419,7 @@ export async function updateOccurrenceAction(
   const settings = await getUserSettings(userId);
   const result = await db.transaction(async (db) => {
     await db.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`habitflow-schedule:${userId}`}, 0))`,
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`lifeos-schedule:${userId}`}, 0))`,
     );
     const block = (
       await db

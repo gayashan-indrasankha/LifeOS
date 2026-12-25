@@ -4,7 +4,7 @@ test('Today focus, linked completion, simple empty state, and monthly insights',
   page,
 }) => {
   test.setTimeout(180_000);
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const title = `Daily focus ${Date.now()}`;
   await page.goto('/register');
   await page.getByLabel('Your name').fill('Daily Tester');

@@ -11,12 +11,12 @@ import { drizzle as postgresDrizzle } from 'drizzle-orm/postgres-js';
 import { migrate as postgresMigrate } from 'drizzle-orm/postgres-js/migrator';
 
 const folder = 'lib/db/migrations';
-const boundaries = [2, 6, 7, 8, 10, 12, 13, 23, 24, 25, 26, 27];
+const boundaries = [2, 6, 7, 8, 10, 12, 13, 23, 24, 25, 26, 27, 28];
 const fullJournal = JSON.parse(await readFile(join(folder, 'meta', '_journal.json'), 'utf8'));
 const files = await readdir(folder);
 assert.equal(
   fullJournal.entries.length,
-  28,
+  29,
   'Review the fixture boundaries when migrations change.',
 );
 for (const [index, entry] of fullJournal.entries.entries()) {
@@ -29,7 +29,7 @@ for (const [index, entry] of fullJournal.entries.entries()) {
 }
 
 async function partialMigrations(boundary) {
-  const dir = await mkdtemp(join(tmpdir(), 'habitflow-release-migrations-'));
+  const dir = await mkdtemp(join(tmpdir(), 'lifeos-release-migrations-'));
   await mkdir(join(dir, 'meta'));
   for (const entry of fullJournal.entries.slice(0, boundary + 1))
     await copyFile(join(folder, `${entry.tag}.sql`), join(dir, `${entry.tag}.sql`));
@@ -320,8 +320,8 @@ if (process.argv[2] === 'pglite') {
   await verifyFresh('PGlite', makeDatabase);
   await verifyEngine('PGlite', makeDatabase);
 } else if (process.argv[2] === 'postgres') {
-  const adminUrl = process.env.HABITFLOW_TEST_ADMIN_URL;
-  if (!adminUrl) throw new Error('Set HABITFLOW_TEST_ADMIN_URL to a local admin database.');
+  const adminUrl = process.env.LIFEOS_TEST_ADMIN_URL;
+  if (!adminUrl) throw new Error('Set LIFEOS_TEST_ADMIN_URL to a local admin database.');
   const parsed = new URL(adminUrl);
   if (!['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname))
     throw new Error('Release migration tests require a loopback PostgreSQL server.');
@@ -334,7 +334,7 @@ if (process.argv[2] === 'pglite') {
   const admin = postgres({ ...options, database: parsed.pathname.slice(1), max: 1 });
   try {
     const makeDatabase = async () => {
-      const name = `habitflow_release_test_${randomUUID().replaceAll('-', '')}`;
+      const name = `lifeos_release_test_${randomUUID().replaceAll('-', '')}`;
       await admin.unsafe(`CREATE DATABASE "${name}"`);
       const client = postgres({ ...options, database: name, max: 2 });
       return {
@@ -343,7 +343,7 @@ if (process.argv[2] === 'pglite') {
           postgresMigrate(postgresDrizzle(client), { migrationsFolder }),
         close: async () => {
           await client.end();
-          if (!name.startsWith('habitflow_release_test_'))
+          if (!name.startsWith('lifeos_release_test_'))
             throw new Error('Unsafe test database cleanup.');
           await admin.unsafe(`DROP DATABASE "${name}" WITH (FORCE)`);
         },

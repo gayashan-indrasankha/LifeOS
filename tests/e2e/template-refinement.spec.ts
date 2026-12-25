@@ -1,9 +1,9 @@
-﻿import { expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 test('Life OS preview is read-only and repeat installation preserves existing records', async ({
   page,
 }) => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   await page.goto('/register');
   await page.getByLabel('Your name').fill('Life OS Test');

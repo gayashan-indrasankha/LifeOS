@@ -4,7 +4,7 @@ test('goal and project edits, priority management, lighter day, and mobile contr
   page,
 }) => {
   test.setTimeout(240_000);
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = Date.now();
   const goalName = `P1 goal ${tag}`;
   const projectName = `P1 project ${tag}`;
@@ -199,7 +199,7 @@ test('a second account cannot edit another account’s goal, project, task, or p
   browser,
 }) => {
   test.setTimeout(240_000);
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = Date.now();
   async function register(target: typeof page, name: string) {
     await target.goto('/register');

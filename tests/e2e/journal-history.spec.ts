@@ -3,7 +3,7 @@ import postgres from 'postgres';
 
 test('journal history stays browsable across years and pages', async ({ page }) => {
   test.setTimeout(120_000);
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
 
   const email = `journal-history-${Date.now()}@example.test`;
   await page.goto('/register');

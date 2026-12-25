@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('a mistaken goal can be deleted in one click, while linked work stays protected', async ({
   page,
 }) => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = Date.now();
   const mistaken = `Mistaken goal ${tag}`;
   const linked = `Linked goal ${tag}`;

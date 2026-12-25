@@ -4,7 +4,7 @@ import postgres from 'postgres';
 test('future habit schedule, archive, and restore preserve earlier checked days', async ({
   page,
 }) => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
+  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const name = `Dated habit ${tag}`;
   await page.goto('/register');

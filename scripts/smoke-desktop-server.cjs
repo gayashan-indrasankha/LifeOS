@@ -23,11 +23,11 @@ async function waitForHealthy(origin, child) {
 }
 
 async function main() {
-  const packageRoot = process.env.HABITFLOW_SMOKE_ROOT
-    ? path.resolve(process.env.HABITFLOW_SMOKE_ROOT)
+  const packageRoot = process.env.LIFEOS_SMOKE_ROOT
+    ? path.resolve(process.env.LIFEOS_SMOKE_ROOT)
     : path.resolve();
-  const buildDir = process.env.HABITFLOW_SMOKE_BUILD_DIR === '.next-e2e' ? '.next-e2e' : '.next';
-  const dataRoot = mkdtempSync(path.join(tmpdir(), 'habitflow-smoke-'));
+  const buildDir = process.env.LIFEOS_SMOKE_BUILD_DIR === '.next-e2e' ? '.next-e2e' : '.next';
+  const dataRoot = mkdtempSync(path.join(tmpdir(), 'lifeos-smoke-'));
   const database = await startEmbeddedDatabase(
     path.join(dataRoot, 'server-smoke-db'),
     path.join(packageRoot, 'lib/db/migrations'),
@@ -36,20 +36,20 @@ async function main() {
   try {
     const port = await freeLoopbackPort();
     const origin = `http://127.0.0.1:${port}`;
-    const executable = process.env.HABITFLOW_SMOKE_EXECUTABLE || process.execPath;
+    const executable = process.env.LIFEOS_SMOKE_EXECUTABLE || process.execPath;
     child = spawn(executable, [path.join(packageRoot, buildDir, 'standalone/server.js')], {
       cwd: path.join(packageRoot, buildDir, 'standalone'),
       windowsHide: true,
       stdio: 'inherit',
       env: {
         ...process.env,
-        ...(process.env.HABITFLOW_SMOKE_EXECUTABLE ? { ELECTRON_RUN_AS_NODE: '1' } : {}),
+        ...(process.env.LIFEOS_SMOKE_EXECUTABLE ? { ELECTRON_RUN_AS_NODE: '1' } : {}),
         NODE_ENV: 'production',
         VERCEL_ENV: '',
         HOSTNAME: '127.0.0.1',
         PORT: String(port),
         DATABASE_URL: database.url,
-        HABITFLOW_EMBEDDED_DB: '1',
+        LIFEOS_EMBEDDED_DB: '1',
         BETTER_AUTH_URL: origin,
         NEXT_PUBLIC_APP_URL: origin,
         BETTER_AUTH_SECRET: crypto.randomBytes(48).toString('base64url'),
@@ -115,7 +115,7 @@ async function main() {
       throw new Error(`Desktop completion history failed: HTTP ${history.status}`);
     if (!(await history.text()).includes('Desktop persisted smoke'))
       throw new Error('Desktop habit history missing');
-    if (process.env.HABITFLOW_SMOKE_BROWSER_UI === '1') {
+    if (process.env.LIFEOS_SMOKE_BROWSER_UI === '1') {
       const { chromium, expect } = require('@playwright/test');
       const browser = await chromium.launch();
       try {
@@ -157,7 +157,7 @@ async function main() {
     const resolved = realpathSync(dataRoot);
     if (
       path.dirname(resolved) !== realpathSync(tmpdir()) ||
-      !path.basename(resolved).startsWith('habitflow-smoke-')
+      !path.basename(resolved).startsWith('lifeos-smoke-')
     )
       throw new Error('Unsafe smoke cleanup path');
     rmSync(resolved, { recursive: true, force: true });
