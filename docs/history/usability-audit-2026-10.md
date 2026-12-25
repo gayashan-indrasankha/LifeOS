@@ -1,3 +1,5 @@
+> Historical record, kept for reference. It describes the project at the time of writing, not today.
+
 # Daily usability audit
 
 Audit date: 2026-10-09. This review uses the current `main` working tree. The default home remains `/dashboard`.

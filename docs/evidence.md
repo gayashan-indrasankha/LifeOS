@@ -1,4 +1,4 @@
-# Evidence and career tracking (P3)
+# Evidence and career tracking
 
 The **Evidence** view under Goals & Projects records learning, portfolio, interview, English, weight, and application evidence. Weekly Review summarizes recorded evidence for the selected calendar week. Today shows at most one due academic revision and one overdue application follow-up. These are separate from habit adherence and completed tasks; there is no combined readiness score.
 
@@ -28,6 +28,6 @@ A saved opportunity is not submitted. Creating an application with an explicit a
 
 ## Storage, privacy, and checks
 
-Migrations `0011`–`0013` add P3 tables, review history, and optional interview score fields; they are additive to P0–P2. Server actions authenticate, validate input, check ownership, and use composite owner foreign keys. Application stage changes and task creation use transactions; stage history is preserved. Practice and chart queries are date bounded on the Goals evidence view. JSON backup includes the P3 records and private fields, so store exports privately.
+Migrations `0011`–`0013` add the evidence tables, review history, and optional interview score fields; they only add to the schema. Server actions authenticate, validate input, check ownership, and use composite owner foreign keys. Application stage changes and task creation use transactions; stage history is preserved. Practice and chart queries are date bounded on the Goals evidence view. JSON backup includes these records and private fields, so store exports privately.
 
-For isolated validation, run `npm test`, `node tests/integration/p3-pglite.mjs`, and `node tests/integration/p1-pglite.mjs`. With `LIFEOS_TEST_ADMIN_URL` pointing to a loopback PostgreSQL admin database, run `node tests/integration/p3-postgres.mjs` and `node tests/e2e/run-scheduling.mjs tests/e2e/p3-evidence.spec.ts`. These runners create disposable databases. Do not run them against a personal or production database.
+To check this area, run `npm test` and `npm run test:integration`. With `LIFEOS_TEST_ADMIN_URL` pointing to a local PostgreSQL server, the second command also runs the PostgreSQL suites, and `npm run test:e2e -- career-evidence.spec.ts` runs the browser tests. All of them create and remove their own databases.

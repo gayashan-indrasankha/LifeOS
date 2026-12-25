@@ -42,14 +42,3 @@ Verification passed:
 - Production error-log scan: zero error records returned after the live checks.
 
 The expanded synthetic benchmark now includes 1,015 checklist items in addition to its existing 13,000 historical habit completions. Its persistence checks passed, but its strict 300 ms budget did not pass in the combined stress run. This fix removes the identified rendering bottleneck; it does not establish a product-wide 300 ms guarantee. The benchmark now measures action completion when the control is usable again and independently checks the persisted value, instead of relying on an optional RSC streaming tail to close. It runs the supported standalone server output.
-
-## Deployment
-
-Production website: [LifeOS](https://lifeos-gayashan-2026.vercel.app).
-
-Deployment: `dpl_HuvUWTw3ZnonvGLpdFLqLZCiTyhc` (`lifeos-gayashan-2026-3e832id56.vercel.app`), promoted after its build and database health check passed. This supersedes `dpl_3axNn72eAdDZ5ozvRERruzfJs8pU`. The cloud Android app uses this same deployment.
-
-The signed Android package was rebuilt and installed in place on the connected Infinix X6858 at 14:53 Asia/Colombo. Signature verification matched the installed app, installation and launch succeeded, and the original October 12 installation date was retained. No uninstall or app-data clearing was performed. The package includes the fix for bundled local mode as well as the online deployment.
-
-APK: `dist-android/LifeOS-0.1.0-arm64-release.apk`.
-SHA-256: `bdadebac74d421d4a1eae8e3f7cb39a82ae149832a2971a487e1c4e465eedf56`.

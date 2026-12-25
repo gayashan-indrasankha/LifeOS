@@ -1,4 +1,4 @@
-# Personal LifeOS setup
+# Starter plan
 
 Open **Settings > Set up my LifeOS**. Choose whole sections, adjust lecture and nutrition planning references, and select **Preview changes**. The preview reads only the signed-in account. It groups goals, projects, tasks, subjects, habits, interview topics, meal templates and recurring sessions by life area and labels new, existing, archived, previously removed, duplicate and conflicting records. Confirm to install the new items in one transaction. Nothing is installed on registration or by merely opening the page.
 
@@ -10,6 +10,4 @@ Stable per-user template keys prevent duplicate installation. The installer reco
 
 Some details need the user's own input: real subject names and assessment dates, actual foods and portions, preferred meal times, travel or social dates, and any achieved grades, practice results or measurements. The six meal slots remain optional and do not enable nutrition tracking automatically. The four planned gym visits do not enable an optional fifth visit.
 
-Apply the additive `0015` and `0016` database migrations in the intended environment before opening setup. Do not run the installer against a personal database as a test. The preset is shared by web and desktop code, but each environment uses its own signed-in account and database.
-
-For local verification, run `npm test`, `node tests/integration/release-upgrade.mjs pglite`, and `node tests/e2e/run-life-os-embedded.mjs`. The browser runner creates and removes its own temporary PGlite database; it does not use `.env.local` data.
+To check it locally, run `npm test`, `npm run test:integration`, and `node tests/e2e/run-life-os-embedded.mjs`. The browser runner creates and removes its own temporary database; it does not use `.env.local` data.

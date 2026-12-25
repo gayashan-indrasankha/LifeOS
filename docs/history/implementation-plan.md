@@ -1,14 +1,16 @@
+> Historical record, kept for reference. It describes the project at the time of writing, not today.
+
 # LifeOS implementation plan
 
 ## Current status (2026-11-02)
 
-The unchecked task lists under Phases 3, 4, 5 and 7 below are historical: each phase was superseded before its own verification, and its scope was then delivered and verified by later work. Habit management and ordering live in `components/habits/` and `lib/actions/habit-actions.ts`; the monthly tracker grid in `components/dashboard/`; streak, flexible weekly quota and month analytics in `lib/analytics/`; habit end dates and dated schedule revisions in `lib/validations/habit.ts` and `habit_schedule_revisions`. Each is covered by the unit, integration and browser suites listed in [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
+The unchecked task lists under Phases 3, 4, 5 and 7 below are historical: each phase was superseded before its own verification, and its scope was then delivered and verified by later work. Habit management and ordering live in `components/habits/` and `lib/actions/habit-actions.ts`; the monthly tracker grid in `components/dashboard/`; streak, flexible weekly quota and month analytics in `lib/analytics/`; habit end dates and dated schedule revisions in `lib/validations/habit.ts` and `habit_schedule_revisions`. Each is covered by the unit, integration and browser suites listed in [the release record](release-2026-10-09.md).
 
 Of the 2026-10-08 "Remaining gaps", series rule changes are handled by time-block revisions, habit schedule edits no longer rewrite earlier months, backups can be imported (restore or merge), and Review shows a weight trend. The starter template still does not configure training/rest alternation, monthly travel days, commute buffers or reminder notifications.
 
 ## P4 release verification update (2026-10-09)
 
-The current branch includes P0 scheduling, P1 editing and priority management, P2 flexible planning, and P3 evidence workflows. The P4 regression suite now covers authentication and owner isolation, those workflows, export, five responsive widths, genuine historical PostgreSQL/PGlite upgrades through migration `0014`, and a packaged Windows restart with persistent data. The current run results and any remaining release limits are recorded in [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md). Production migration and deployment remain separate approval steps.
+The current branch includes P0 scheduling, P1 editing and priority management, P2 flexible planning, and P3 evidence workflows. The P4 regression suite now covers authentication and owner isolation, those workflows, export, five responsive widths, genuine historical PostgreSQL/PGlite upgrades through migration `0014`, and a packaged Windows restart with persistent data. The current run results and any remaining release limits are recorded in [the release record](release-2026-10-09.md). Production migration and deployment remain separate approval steps.
 
 ## P1 editing status (2026-10-08)
 
@@ -197,7 +199,7 @@ The current mission supersedes the earlier stop-after-phase notes above. Baselin
 
 ### Data and verification
 
-Migrations `0003`–`0006` add domain tables, ownership constraints, unique daily priority slots, nullable template keys, and subject assessments. Existing auth, habit, entry, and note rows are retained. The embedded migration check uses a fresh PGlite instance and rejects cross-owner references. The standalone desktop server smoke uses a fresh temporary embedded database. Standard PostgreSQL migration and isolated Playwright flows still require a controlled local test database. See [SCHEDULING.md](SCHEDULING.md) for calculation policy and limits.
+Migrations `0003`–`0006` add domain tables, ownership constraints, unique daily priority slots, nullable template keys, and subject assessments. Existing auth, habit, entry, and note rows are retained. The embedded migration check uses a fresh PGlite instance and rejects cross-owner references. The standalone desktop server smoke uses a fresh temporary embedded database. Standard PostgreSQL migration and isolated Playwright flows still require a controlled local test database. See [SCHEDULING.md](../scheduling.md) for calculation policy and limits.
 
 ### Remaining gaps
 
@@ -228,9 +230,9 @@ The current P0–P2 working tree is retained. P3 adds one nested Goals evidence 
 4. English sessions, optional reviewer labels, and a reviewable grammar correction log distinguish practice minutes from subjective ratings.
 5. Body-weight edits reuse `metric_entries`; a pure trend calculation averages same-day readings before calendar-week averages and leaves missing periods empty.
 6. Internship opportunities use explicit application dates, stage history, filtering, and one linked ordinary follow-up task per application.
-7. Migrations `0011`–`0013` add only P3 tables, owner references, and optional scored interview results; the explicit JSON backup includes them. [EVIDENCE.md](EVIDENCE.md) specifies indicators, formulas, and limits.
+7. Migrations `0011`–`0013` add only P3 tables, owner references, and optional scored interview results; the explicit JSON backup includes them. [EVIDENCE.md](../evidence.md) specifies indicators, formulas, and limits.
 8. Focused unit, PostgreSQL, PGlite, browser, desktop, and P0–P2 regression checks are the release gates. This work does not apply production migrations or deploy.
 
 ## P4 release verification (2026-10-08)
 
-P4 adds isolated browser regression tests for authentication, habit lifecycle, weekly review, export privacy, and five responsive widths alongside the existing P0–P3 suites. A migration harness applies genuine historical SQL through six earlier boundaries, preserves representative records, and checks constraints after PostgreSQL and PGlite upgrades. Web and Windows GitHub Actions jobs reproduce the applicable gates. The release matrix in [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) records executed results and distinguishes a packaged GUI restart from server-only smoke tests. No production data, migration target, or deployment is involved.
+P4 adds isolated browser regression tests for authentication, habit lifecycle, weekly review, export privacy, and five responsive widths alongside the existing P0–P3 suites. A migration harness applies genuine historical SQL through six earlier boundaries, preserves representative records, and checks constraints after PostgreSQL and PGlite upgrades. Web and Windows GitHub Actions jobs reproduce the applicable gates. The release matrix in [the release record](release-2026-10-09.md) records executed results and distinguishes a packaged GUI restart from server-only smoke tests. No production data, migration target, or deployment is involved.

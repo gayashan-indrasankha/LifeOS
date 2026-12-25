@@ -16,7 +16,7 @@ Migration `0007` copies each legacy block's current rule into an initial revisio
 
 Habit schedule revisions take effect on a chosen date no earlier than today. The latest revision effective on a calendar date defines the schedule, date range, and active/archive status for that date. Editing a schedule or archiving keeps earlier completions and denominators under the earlier rule. Revisions on the same date replace that date's rule. Migration `0014` adds a current-state revision for each legacy habit at the later of its start date and migration day. Earlier unrecorded obligations cannot be reconstructed, so the tracker shows known historical completions without inventing eligibility before that revision. A legacy habit with no known effective rule contributes no invented denominator on earlier dates. Block times are local wall-clock values; a future timezone change affects their displayed local interpretation. The planner rejects daylight-saving gaps and repeated times when recording starts or completions; it does not auto-adjust them.
 
-## P1 series editing
+## Series editing
 
 The Week editor exposes Monday–Sunday checkboxes for a recurring series. A future edit can change title, area, wall-clock times, weekdays, end date, linked task/goal/project, and fixed status. Revision `0008` stores those fields with the effective date, so earlier occurrences use their earlier metadata. Existing recorded exceptions keep their block ID and original date, even if a later weekday or end-date change removes that date from the current rule. A one-off move or time change is still an exception on that occurrence; it does not modify the series.
 
@@ -24,7 +24,7 @@ The server rejects edits before today, changes to a session that has already beg
 
 The series editor's **Check conflicts** control previews a change without saving it and preserves the draft fields. Saving checks again. Create, edit, status, and occurrence mutations take a per-user transaction advisory lock before checking collisions and writing, so simultaneous changes from separate tabs are serialized. A preview can become stale if another tab changes the schedule afterward; Save rechecks under the lock.
 
-## P2 weekly planning and recovery
+## Weekly planning and recovery
 
 Week totals use effective occurrences after dated revisions and per-date exceptions. An occurrence belongs to its displayed date, including when moved across a week, month, or year boundary; its original date remains its stable identity. Fixed and flexible scheduled minutes are separate. Flexible time also includes estimates for scheduled tasks without a block in the displayed week. A task linked to an occurrence in another displayed week is still linked, so its estimate is not counted again in the task's original week. Completed sessions remain in scheduled totals and increment the completed count. Only explicitly logged session or task actual minutes enter actual work; for a linked task, a session actual log takes precedence over its task actual log. Otherwise a task actual log is attributed to the occurrence's effective displayed date. When neither exists, the UI says **Not recorded**. Skipped and excused sessions remain visible but contribute no planned minutes or completions. The daily overload flag compares flexible minutes alone with the user's configured capacity; no capacity means no overload judgment. Blocks cannot cross midnight in this model.
 

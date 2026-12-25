@@ -1,6 +1,6 @@
 # Performance verification
 
-The [populated-account follow-up](POPULATED_ACCOUNT_PERFORMANCE.md) records the subsequently identified large-checklist bottleneck, its fix, deployment and remaining performance-budget limits. The measurements below describe the earlier optimization release.
+The [populated-account follow-up](performance-large-accounts.md) records the subsequently identified large-checklist bottleneck, its fix and the limits that remain. The measurements below describe the earlier optimization release.
 
 Measured on October 16, 2026 using a local Next.js production build, Chrome desktop and a Pixel 7 browser profile with the Android app user agent. Each account had 20 habits, approximately 13,000 historical completions and 30 tasks. The database was an isolated PGlite instance with one application connection. No account data or configured application database was used.
 
@@ -42,17 +42,10 @@ npm run perf:check
 
 `perf:check` starts a production server with a fresh isolated database, checks the warm 300 ms budget and exits nonzero for an exceeded measurement. `perf:benchmark` runs the same scenarios without enforcing the budget. Chrome must be installed, or set `HABITFLOW_E2E_BROWSER_CHANNEL` to another installed Chromium channel. Raw results and server output are written under `.desktop-test/performance-*/`.
 
-The browser scenarios also verify missing/forged session rejection, separate accounts, and persistence after reload for habit completion, habit ordering, meal status and actual meal amounts. Regression checks passed: the original full run plus added tests total 108 tests across 27 files; the production build, TypeScript and ESLint checks passed.
+The browser scenarios also verify missing/forged session rejection, separate accounts, and persistence after reload for habit completion, habit ordering, meal status and actual meal amounts.
 
-## Deployment scope
+## Limits
 
-The changes were deployed to [the production website](https://lifeos-gayashan-2026.vercel.app) on October 16, 2026. Deployment `dpl_3axNn72eAdDZ5ozvRERruzfJs8pU` is READY and serves the public URL. It was built from the local performance changes on base commit `8e1fc47`; these changes were uncommitted when uploaded. The prior production deployment is `dpl_JEK4zrE4FPAMRfRGkgSEuyQUedig`.
+The release was checked on the live site with a small test account: registration, login, protected routes, a saved habit completion, and export all worked. Eight single page requests took 106–216 ms from one computer, which says nothing about slow requests for other users.
 
-The signed release APK was rebuilt and installed in place on the connected Infinix X6858 at 14:06 Asia/Colombo. Its signing certificate matches the existing installation. The original October 12 installation date was retained, and the existing signed-in dashboard and habits remained visible after launch. No uninstall or app-data clearing was performed.
-
-APK: `dist-android/LifeOS-0.1.0-arm64-release.apk`.
-SHA-256: `f635da7dad64b8415ae9e301a44d6064cc7ebf562f972792f63af5bd66b570dd`.
-
-Before promotion, the staged deployment passed the database health check and rendered the LifeOS login form. After promotion, live checks using a dedicated smoke account passed registration, login/logout, protected routes, habit creation, saved completion after reload, private export, and Android-profile navigation and persistence. Single authenticated responses for the eight main routes took 106–216 ms from the build computer. These live smoke timings use a small test account and do not establish production tail latency. The physical phone's updated app also launched and displayed its existing authenticated dashboard. A deployment-scoped error-log scan through 14:09 Asia/Colombo returned zero error records.
-
-Cold starts, other actions, the complete route inventory, representative production data volumes and mobile network latency are not covered by the local budget. Physical Android launch was verified, but device interaction timings were not measured. No production-wide 300 ms guarantee is established by these checks.
+Cold starts, other actions, the complete route inventory, representative production data volumes and mobile network latency are not covered by the local budget. Interaction times on a real phone were not measured. No production-wide 300 ms guarantee is established by these checks.

@@ -1,16 +1,14 @@
-# LifeOS shared cloud deployment
+# Apps connected to the hosted site
 
 LifeOS uses one Next.js application and one PostgreSQL database for the web, Windows, and Android clients. The cloud site owns authentication and all active data. The installed Android app listens for committed database changes while it is open and refreshes the affected page; a 15-second refresh is retained when the stream is disconnected. JSON export and restore remain available in Settings.
 
-## Provision the service
+## Before you start
 
-Create a Neon PostgreSQL project and a Vercel project for this repository. Use a dedicated Neon branch for Preview. Configure Vercel Production with `DATABASE_URL` (Neon pooled URL with `sslmode=require`), `BETTER_AUTH_SECRET` (a unique random secret of at least 32 characters), `BETTER_AUTH_URL`, and `NEXT_PUBLIC_APP_URL` (both the same canonical HTTPS origin). Keep every secret in Vercel's environment settings, never in Git or an APK/installer. Apply the reviewed Drizzle migrations to Neon before promoting the deployment. Follow [DEPLOYMENT.md](DEPLOYMENT.md) for the complete release checklist and smoke test.
-
-The Vercel and Neon projects do not exist merely because the repository contains deployment instructions. Complete deployment and verify `/api/health`, registration, login, a saved check-in, and JSON export on the hosted site before packaging either app.
+Deploy the site first by following [deployment.md](deployment.md), and check `/api/health`, registration, login, and export there.
 
 ## Package the connected apps
 
-Set `LIFEOS_CLOUD_URL` to the verified canonical HTTPS origin while building each app. For example, `https://lifeos.example.com`. It is a public URL, not a database credential. The packaging commands require an HTTPS origin and a healthy `/api/health` response before embedding the URL. The existing `desktop:package` and `android:apk` commands then build the connected packages. An app built without this value continues to use its local database.
+Set `LIFEOS_CLOUD_URL` to the verified canonical HTTPS origin while building each app. For example, `https://lifeos.example.com`. It is a public URL, not a database credential. The packaging commands require an HTTPS origin and a healthy `/api/health` response before embedding the URL. The `desktop:package` and `android:apk` commands then build the connected packages. The release workflow builds the online Windows installer this way. An app built without this value continues to use its local database.
 
 Do not change the Windows app ID or Android application ID when upgrading. The packages retain the embedded local runtime so an installation with old local data can still be opened to export a backup. Upgrading does not delete the local database. New installations open the cloud site directly. Existing installations present a choice between opening local data and opening online LifeOS; first export local data, then sign in online and import it.
 
