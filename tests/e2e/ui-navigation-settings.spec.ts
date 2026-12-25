@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { registerAccount } from './support/account';
 
@@ -5,7 +6,7 @@ test('saved theme applies immediately and mobile navigation marks the current se
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 860 });
-  const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const tag = randomUUID();
   await registerAccount(page, { name: 'UI Settings', email: `ui-settings-${tag}@example.test` });
   await expect(page).toHaveTitle('Dashboard | LifeOS');
   await page.setViewportSize({ width: 320, height: 860 });

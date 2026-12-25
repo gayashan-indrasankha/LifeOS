@@ -1,10 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { registerAccount } from './support/account';
 
 test('Life OS preview is read-only and repeat installation preserves existing records', async ({
   page,
 }) => {
-  const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const tag = randomUUID();
   await registerAccount(page, { name: 'Life OS Test', email: `life-os-${tag}@example.test` });
 
   await page.goto('/settings/life-os');

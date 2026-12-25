@@ -1,8 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { registerAccount } from './support/account';
 
 async function register(page: Page, label: string) {
-  const tag = `${label.toLowerCase().replaceAll(' ', '-')}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const tag = `${label.toLowerCase().replaceAll(' ', '-')}-${randomUUID()}`;
   const email = `${tag}@example.test`;
   const password = 'Release-test-password-42';
   await registerAccount(page, { name: label, email, password });

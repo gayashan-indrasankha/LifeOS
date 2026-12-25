@@ -1,8 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { registerAccount } from './support/account';
 
 test('optional meal plan can be edited, logged, cleared, paused, and resumed', async ({ page }) => {
-  const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const tag = randomUUID();
   await registerAccount(page, {
     name: 'Nutrition Refinement',
     email: `nutrition-${tag}@example.test`,
@@ -102,7 +103,7 @@ test('optional meal plan can be edited, logged, cleared, paused, and resumed', a
 });
 
 test('meal templates and logs remain private to their account', async ({ page, browser }) => {
-  const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const tag = randomUUID();
   await registerAccount(page, { name: 'Meal Owner', email: `meal-owner-${tag}@example.test` });
   await page.goto('/settings');
   const ownerSettings = page.getByRole('region', { name: 'Meal checklist' });

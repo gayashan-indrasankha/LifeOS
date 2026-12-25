@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { registerAccount } from './support/account';
 import postgres from 'postgres';
@@ -5,7 +6,7 @@ import postgres from 'postgres';
 test('future habit schedule, archive, and restore preserve earlier checked days', async ({
   page,
 }) => {
-  const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const tag = randomUUID();
   const name = `Dated habit ${tag}`;
   await registerAccount(page, { name: 'Dated Habit', email: `dated-habit-${tag}@example.test` });
   await page.goto('/habits/new');

@@ -2,7 +2,7 @@ const { PGlite } = require('@electric-sql/pglite');
 const { PGLiteSocketServer } = require('@electric-sql/pglite-socket');
 const { drizzle } = require('drizzle-orm/pglite');
 const { migrate } = require('drizzle-orm/pglite/migrator');
-const { createHash, randomBytes, timingSafeEqual } = require('node:crypto');
+const { randomBytes, timingSafeEqual } = require('node:crypto');
 const { createServer } = require('node:net');
 
 const SSL_REQUEST = 80877103;
@@ -24,8 +24,7 @@ async function freeLoopbackPort() {
   });
 }
 
-const digest = (value) => createHash('sha256').update(value).digest();
-const samePassword = (left, right) => timingSafeEqual(digest(left), digest(right));
+const samePassword = (left, right) => left.length === right.length && timingSafeEqual(left, right);
 
 function wrongPassword() {
   const fields = Buffer.from('SFATAL\0C28P01\0Mpassword authentication failed\0\0');

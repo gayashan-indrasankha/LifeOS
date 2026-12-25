@@ -1,9 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { registerAccount } from './support/account';
 import postgres from 'postgres';
 
 async function register(page: Page, prefix: string) {
-  const tag = `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const tag = `${prefix}-${randomUUID()}`;
   await registerAccount(page, { name: 'P3 Tester', email: `${tag}@example.test` });
   return tag;
 }
