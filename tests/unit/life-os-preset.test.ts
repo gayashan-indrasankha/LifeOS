@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { goals, habits, meals, projects, tasks, topics, sectionLabels } from '@/lib/life-os/preset';
+import { goals, habits, meals, projects, tasks, sectionLabels } from '@/lib/life-os/preset';
 import { LIFE_AREAS } from '@/lib/life-areas';
+import { PROJECT_TYPES } from '@/lib/validations/life';
 
 describe('Personal Life OS preset', () => {
   it('targets software engineering and AI engineering roles', () => {
     expect(sectionLabels.career).toBe('Software Engineering and AI Engineering');
     expect(goals.map((goal) => goal.key)).toContain('ai-portfolio');
     expect(projects.map((project) => project.key)).toContain('ai-project');
-    expect(topics.filter((topic) => topic.track === 'AI')).toHaveLength(6);
-    const text = JSON.stringify({ sectionLabels, goals, projects, tasks, topics });
+    const text = JSON.stringify({ sectionLabels, goals, projects, tasks });
     expect(text).not.toMatch(/devops|internship/i);
   });
 
   it('uses current life areas and unique keys', () => {
     for (const goal of goals) expect(LIFE_AREAS).toContain(goal.area);
     for (const habit of habits) expect(LIFE_AREAS).toContain(habit.category);
-    for (const group of [goals, projects, tasks, habits, topics, meals])
+    for (const group of [goals, projects, tasks, habits, meals])
       expect(new Set(group.map((item) => item.key)).size).toBe(group.length);
   });
 
@@ -26,12 +26,18 @@ describe('Personal Life OS preset', () => {
       if (task.goal) expect(goals.some((goal) => goal.key === task.goal)).toBe(true);
       if (task.project) expect(projects.some((project) => project.key === task.project)).toBe(true);
     }
-    expect(tasks).toHaveLength(30);
+    expect(tasks).toHaveLength(33);
     expect(tasks.every((task) => !('scheduledDate' in task))).toBe(true);
-    expect(topics).toHaveLength(21);
     expect(habits.find((item) => item.key === 'weigh-in')?.description).toContain(
       'Record an actual weight separately',
     );
+  });
+
+  it('contains nothing that belongs to one particular person', () => {
+    const text = JSON.stringify({ sectionLabels, goals, projects, tasks, habits, meals });
+    expect(text).not.toMatch(/UCSC|\bkg goal|\d+ kg|A grades|\d{2}:\d{2}/i);
+    expect(goals.every((goal) => !('targetValue' in goal))).toBe(true);
+    for (const project of projects) expect(PROJECT_TYPES).toContain(project.type);
   });
 
   it('sets up six blank meal slots and leaves monthly insights to recorded data', () => {

@@ -1,18 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { registerAccount } from './support/account';
 
 test('Today focus, linked completion, simple empty state, and monthly insights', async ({
   page,
 }) => {
   test.setTimeout(180_000);
-  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const title = `Daily focus ${Date.now()}`;
-  await page.goto('/register');
-  await page.getByLabel('Your name').fill('Daily Tester');
-  await page.getByLabel('Email address').fill(`daily-${Date.now()}@example.test`);
-  await page.getByLabel('Password', { exact: true }).fill('Daily-test-password-42');
-  await page.getByLabel('Confirm password').fill('Daily-test-password-42');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await registerAccount(page, { name: 'Daily Tester', email: `daily-${Date.now()}@example.test` });
 
   await page.goto('/goals');
   await page.getByText('Add a task').click();
@@ -25,12 +19,14 @@ test('Today focus, linked completion, simple empty state, and monthly insights',
 
   await page.goto('/today');
   await expect(page.getByRole('region', { name: 'Next action' })).toContainText('Choose a task');
-  await expect(page.getByRole('heading', { name: 'Other Tasks (1)' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Other tasks' })).toBeVisible();
   await expect(page.locator('#today-other-tasks').getByText(title)).toBeVisible();
   await page.getByText('Finish your day').click();
   await page.getByRole('button', { name: 'Plan tomorrow' }).click();
   const tomorrowChoice = page.locator('form').filter({ hasText: title });
   await tomorrowChoice.getByRole('button', { name: 'Add to slot' }).click();
+  // The picker lists the task too, and closes only when the choice is saved.
+  await expect(page.getByRole('button', { name: 'Close task search' })).toHaveCount(0);
   await expect(
     page.locator('section[aria-labelledby="tomorrow-priorities-heading"]'),
   ).toContainText(title);
@@ -48,6 +44,7 @@ test('Today focus, linked completion, simple empty state, and monthly insights',
   await expect(page.getByRole('button', { name: 'Save entry' })).toBeEnabled();
   await page.getByLabel('Daily journal entry').fill('Worked on the first project task.');
   await page.getByRole('button', { name: 'Save entry' }).click();
+  await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
   await page.reload();
   await page.getByText('Finish your day').click();
   await expect(page.getByLabel('Daily journal entry')).toHaveValue(
@@ -69,17 +66,13 @@ test('Today focus, linked completion, simple empty state, and monthly insights',
   await expect(page.getByRole('region', { name: 'Next action' }).getByRole('button')).toHaveCount(
     0,
   );
-  await expect(
-    page.locator('#today-priorities').getByRole('button', { name: 'Mark done' }),
-  ).toBeVisible();
-
-  await page.locator('#today-priorities').getByRole('button', { name: 'Mark done' }).click();
-  await expect(page.locator('#today-priorities')).toContainText('Completed');
+  const checkbox = page.locator('#today-priorities').getByRole('checkbox', { name: title });
+  await expect(checkbox).not.toBeChecked();
+  await checkbox.click();
+  await expect(page.getByText('Task done')).toBeVisible();
+  await expect(checkbox).toBeChecked();
   await page.goto('/goals?show=finished');
-  const task = page
-    .locator('li')
-    .filter({ has: page.getByRole('heading', { name: title, exact: true }) })
-    .first();
+  const task = page.locator('li').filter({ hasText: title }).first();
   await expect(task).toContainText('Done');
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -89,7 +82,7 @@ test('Today focus, linked completion, simple empty state, and monthly insights',
   await expect(page.getByRole('button', { name: 'Show less today' })).toHaveCount(0);
 
   await page.goto('/review');
-  await expect(page.getByRole('heading', { name: 'Notice, learn, adjust' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Monthly insights' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tasks finished over time' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'What to do next' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Adjust what comes next' })).toBeVisible();
 });

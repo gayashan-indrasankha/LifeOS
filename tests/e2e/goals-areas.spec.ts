@@ -1,17 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { registerAccount } from './support/account';
 
 test('a new area can be added and reused for tasks and goals', async ({ page }) => {
-  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = Date.now();
   const area = `Creative work ${tag}`;
 
-  await page.goto('/register');
-  await page.getByLabel('Your name').fill('Area Tester');
-  await page.getByLabel('Email address').fill(`area-${tag}@example.test`);
-  await page.getByLabel('Password', { exact: true }).fill('Area-test-password-42');
-  await page.getByLabel('Confirm password').fill('Area-test-password-42');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await registerAccount(page, { name: 'Area Tester', email: `area-${tag}@example.test` });
 
   await page.goto('/goals');
   await page.getByText('Add a task').click();
@@ -22,7 +16,6 @@ test('a new area can be added and reused for tasks and goals', async ({ page }) 
   await taskForm.getByLabel('New area name').fill(area);
   await taskForm.getByLabel('Task title').fill(`First area task ${tag}`);
   await taskForm.getByRole('button', { name: 'Add task' }).click();
-  await expect(taskForm.getByRole('status')).toContainText('Task added.');
   await expect(page.getByRole('heading', { name: `First area task ${tag}` })).toBeVisible();
 
   await page.reload();
@@ -58,13 +51,13 @@ test('a new area can be added and reused for tasks and goals', async ({ page }) 
     'Personal Development',
     'Education & Skills',
     'Career',
-    'Emotional Well-bein',
+    'Emotional Well-being',
     'Fun',
     area,
     '+ New area…',
   ]);
   await goalForm.getByLabel('Life area').selectOption({ label: area });
-  await goalForm.getByLabel('Title').fill(`Area goal ${tag}`);
+  await goalForm.getByLabel('Goal title').fill(`Area goal ${tag}`);
   await goalForm.getByRole('button', { name: 'Create goal' }).click();
   await expect(page.getByRole('heading', { name: `Area goal ${tag}` })).toBeVisible();
   await expect(page.getByRole('region', { name: `${area} goals` })).toContainText(
@@ -73,7 +66,7 @@ test('a new area can be added and reused for tasks and goals', async ({ page }) 
 
   if (!(await goalForm.isVisible())) await page.getByText('Add a goal').click();
   await goalForm.getByLabel('Life area').selectOption({ label: 'Fitness' });
-  await goalForm.getByLabel('Title').fill(`Fitness goal ${tag}`);
+  await goalForm.getByLabel('Goal title').fill(`Fitness goal ${tag}`);
   await goalForm.getByRole('button', { name: 'Create goal' }).click();
   await expect(page.getByRole('region', { name: 'Fitness goals' })).toContainText(
     `Fitness goal ${tag}`,

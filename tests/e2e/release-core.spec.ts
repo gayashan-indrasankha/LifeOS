@@ -1,22 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
+import { registerAccount } from './support/account';
 
 async function register(page: Page, label: string) {
   const tag = `${label.toLowerCase().replaceAll(' ', '-')}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const email = `${tag}@example.test`;
   const password = 'Release-test-password-42';
-  await page.goto('/register');
-  await page.getByLabel('Your name').fill(label);
-  await page.getByLabel('Email address').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByLabel('Confirm password').fill(password);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await registerAccount(page, { name: label, email, password });
   return { email, password, tag };
 }
-
-test.beforeEach(() => {
-  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
-});
 
 test('invalid credentials and a cleared session cannot open private routes or export', async ({
   page,
@@ -48,12 +39,12 @@ test('invalid credentials and a cleared session cannot open private routes or ex
 test('monthly insights show evidence and measured outcomes', async ({ page }) => {
   await register(page, 'Review Release');
   await page.goto('/review');
-  await expect(page.getByRole('heading', { name: 'Notice, learn, adjust' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Monthly insights' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Evidence by period' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Recorded outcomes' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Open evidence' }).click();
-  await expect(page.getByRole('heading', { name: 'Evidence & career readiness' })).toBeVisible();
+  await page.getByRole('link', { name: 'Open Career' }).click();
+  await expect(page.getByRole('heading', { name: 'Career' })).toBeVisible();
   await page.goto('/today');
   const measurement = page.locator('#today-weight');
   await measurement.getByLabel('Weight (kg)').fill('71');

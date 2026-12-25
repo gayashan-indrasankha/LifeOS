@@ -1,20 +1,17 @@
 import { expect, test } from '@playwright/test';
+import { registerAccount } from './support/account';
 
-test('a mistaken goal can be deleted in one click, while linked work stays protected', async ({
+test('a mistaken goal can be deleted after confirming, while linked work stays protected', async ({
   page,
 }) => {
-  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = Date.now();
   const mistaken = `Mistaken goal ${tag}`;
   const linked = `Linked goal ${tag}`;
 
-  await page.goto('/register');
-  await page.getByLabel('Your name').fill('Goal deletion tester');
-  await page.getByLabel('Email address').fill(`delete-goal-${tag}@example.test`);
-  await page.getByLabel('Password', { exact: true }).fill('Delete-goal-password-42');
-  await page.getByLabel('Confirm password').fill('Delete-goal-password-42');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await registerAccount(page, {
+    name: 'Goal deletion tester',
+    email: `delete-goal-${tag}@example.test`,
+  });
 
   await page.goto('/goals?view=goals');
   await page.getByText('Add a goal').click();
@@ -32,6 +29,11 @@ test('a mistaken goal can be deleted in one click, while linked work stays prote
     .filter({ has: page.getByRole('heading', { name: mistaken }) })
     .first();
   await mistakenCard.getByRole('button', { name: `Delete ${mistaken}` }).click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('heading', { name: mistaken })).toBeVisible();
+  await mistakenCard.getByRole('button', { name: `Delete ${mistaken}` }).click();
+  await dialog.getByRole('button', { name: 'Delete goal' }).click();
   await expect(page.getByRole('heading', { name: mistaken })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: linked })).toBeVisible();
 
@@ -51,6 +53,8 @@ test('a mistaken goal can be deleted in one click, while linked work stays prote
     .filter({ has: page.getByRole('heading', { name: linked }) })
     .first();
   await linkedCard.getByRole('button', { name: `Delete ${linked}` }).click();
-  await expect(linkedCard.getByRole('alert')).toContainText('linked work');
+  await dialog.getByRole('button', { name: 'Delete goal' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('linked work');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('heading', { name: linked })).toBeVisible();
 });

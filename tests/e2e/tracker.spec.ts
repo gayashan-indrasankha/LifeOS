@@ -1,26 +1,20 @@
 import { expect, test } from '@playwright/test';
+import { registerAccount } from './support/account';
 
 test('monthly tracker toggles and persists completion across desktop and mobile', async ({
   page,
 }) => {
-  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const suffix = Date.now();
   const habitName = `Tracker habit ${suffix}`;
   const habitDescription = 'The full details for this habit stay readable in the tracker.';
   const today = '2026-10-08';
 
-  await page.goto('/register');
-  await page.getByLabel('Your name').fill('Tracker Tester');
-  await page.getByLabel('Email address').fill(`tracker-${suffix}@example.test`);
-  await page.getByLabel('Password', { exact: true }).fill('Tracker-test-password-42');
-  await page.getByLabel('Confirm password').fill('Tracker-test-password-42');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await registerAccount(page, { name: 'Tracker Tester', email: `tracker-${suffix}@example.test` });
 
   await page.goto('/habits/new');
-  await page.getByLabel(/Habit Name/).fill(habitName);
+  await page.getByLabel('Habit name').fill(habitName);
   await page.getByLabel('Description').fill(habitDescription);
-  await page.getByLabel(/Monthly Target/).fill('1');
+  await page.getByLabel('Monthly target').fill('1');
   await page.getByLabel('Start Date').fill(today);
   await page.getByRole('button', { name: 'Save Habit' }).click();
   await expect(page).toHaveURL(/\/habits$/);
@@ -42,11 +36,9 @@ test('monthly tracker toggles and persists completion across desktop and mobile'
   await expect(tooltip).toBeVisible();
   await row.getByRole('button', { name: `Mark complete for ${habitName} on ${today}` }).click();
   await expect(row).toContainText('1 / 1');
-  const donut = page
-    .getByRole('heading', { name: 'Scheduled habit check-ins', exact: true })
-    .locator('../..');
-  await expect(donut).toContainText('1/1');
-  await expect(donut).not.toContainText('100%');
+  await expect(page.getByRole('region', { name: 'October 2026' })).toContainText(
+    '1 of 1 planned check-ins done',
+  );
   await page.reload();
   await expect(page.getByRole('row', { name: new RegExp(habitName) })).toContainText('1 / 1');
   await page
@@ -59,8 +51,8 @@ test('monthly tracker toggles and persists completion across desktop and mobile'
 
   const historicalHabitName = `Historical calendar ${suffix}`;
   await page.goto('/habits/new');
-  await page.getByLabel(/Habit Name/).fill(historicalHabitName);
-  await page.getByLabel(/Monthly Target/).fill('1');
+  await page.getByLabel('Habit name').fill(historicalHabitName);
+  await page.getByLabel('Monthly target').fill('1');
   await page.getByLabel('Start Date').fill('2016-01-01');
   await page.getByRole('button', { name: 'Save Habit' }).click();
   await expect(page).toHaveURL(/\/habits$/);

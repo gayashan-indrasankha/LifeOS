@@ -1,21 +1,15 @@
 import { expect, test } from '@playwright/test';
+import { registerAccount } from './support/account';
 
 test('goal and project edits, priority management, lighter day, and mobile controls persist', async ({
   page,
 }) => {
   test.setTimeout(240_000);
-  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = Date.now();
   const goalName = `P1 goal ${tag}`;
   const projectName = `P1 project ${tag}`;
   const names = ['Alpha', 'Beta', 'Gamma', 'Delta'].map((item) => `${item} ${tag}`);
-  await page.goto('/register');
-  await page.getByLabel('Your name').fill('P1 Tester');
-  await page.getByLabel('Email address').fill(`p1-${tag}@example.test`);
-  await page.getByLabel('Password', { exact: true }).fill('Editing-test-password-42');
-  await page.getByLabel('Confirm password').fill('Editing-test-password-42');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 90_000 });
+  await registerAccount(page, { name: 'P1 Tester', email: `p1-${tag}@example.test` });
   await page.goto('/goals?view=goals');
 
   await page.getByText('Add a goal').click();
@@ -142,16 +136,19 @@ test('goal and project edits, priority management, lighter day, and mobile contr
   await slots.nth(1).getByText('Task options').click();
   await slots.nth(1).getByRole('button', { name: 'Remove priority' }).click();
   await expect(slots.nth(1)).toContainText(names[2]);
-  await slots.nth(0).getByRole('button', { name: 'Mark done' }).click();
-  await expect(slots.nth(0).getByRole('button', { name: 'Reopen' })).toBeVisible();
-  await slots.nth(0).getByRole('button', { name: 'Reopen' }).click();
-  await expect(slots.nth(0).getByRole('button', { name: 'Mark done' })).toBeVisible();
+  const done = slots.nth(0).getByRole('checkbox', { name: names[1] });
+  await done.click();
+  await expect(done).toBeChecked();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(done).not.toBeChecked();
   await page.getByRole('button', { name: 'Show less today' }).click();
+  await expect(page.getByRole('button', { name: 'Show full day' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Show full day' })).toBeVisible();
   await expect(slots.nth(0)).toContainText(names[1]);
   await expect(slots.nth(1)).toContainText(names[2]);
   await page.getByRole('button', { name: 'Show full day' }).click();
+  await expect(page.getByRole('button', { name: 'Show less today' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Show less today' })).toBeVisible();
   await slots.nth(1).getByText('Task options').click();
@@ -174,8 +171,6 @@ test('goal and project edits, priority management, lighter day, and mobile contr
     .locator('li')
     .filter({ has: page.getByRole('heading', { name: `${goalName} edited` }) })
     .first();
-  await editedGoalRow.getByText('Archive goal').first().click();
-  await editedGoalRow.getByRole('checkbox', { name: /Keep linked work/ }).check();
   await editedGoalRow.getByRole('button', { name: 'Archive goal' }).click();
   await page.getByText('Archived goals').click();
   await expect(page.getByRole('button', { name: 'Restore goal' })).toBeVisible();
@@ -186,8 +181,6 @@ test('goal and project edits, priority management, lighter day, and mobile contr
     .locator('li')
     .filter({ has: page.getByRole('heading', { name: `${projectName} edited` }) })
     .first();
-  await editedProjectRow.getByText('Archive project').first().click();
-  await editedProjectRow.getByRole('checkbox', { name: /Keep tasks/ }).check();
   await editedProjectRow.getByRole('button', { name: 'Archive project' }).click();
   await page.getByText('Archived projects').click();
   await page.getByRole('button', { name: 'Restore project' }).click();
@@ -199,18 +192,12 @@ test('a second account cannot edit another account’s goal, project, task, or p
   browser,
 }) => {
   test.setTimeout(240_000);
-  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = Date.now();
   async function register(target: typeof page, name: string) {
-    await target.goto('/register');
-    await target.getByLabel('Your name').fill(name);
-    await target
-      .getByLabel('Email address')
-      .fill(`${name.toLowerCase().replaceAll(' ', '-')}-${tag}@example.test`);
-    await target.getByLabel('Password', { exact: true }).fill('Editing-test-password-42');
-    await target.getByLabel('Confirm password').fill('Editing-test-password-42');
-    await target.getByRole('button', { name: 'Create account' }).click();
-    await expect(target).toHaveURL(/\/dashboard/, { timeout: 90_000 });
+    await registerAccount(target, {
+      name,
+      email: `${name.toLowerCase().replaceAll(' ', '-')}-${tag}@example.test`,
+    });
   }
   async function createRecords(target: typeof page, prefix: string) {
     await target.goto('/goals?view=goals');
@@ -258,7 +245,7 @@ test('a second account cannot edit another account’s goal, project, task, or p
       .locator('li')
       .filter({ has: target.getByRole('heading', { name: `${prefix} task` }) })
       .first();
-    await taskRow.getByText('Edit task').click();
+    await taskRow.getByRole('button', { name: 'Edit' }).click();
     const taskEdit = taskRow
       .locator('form')
       .filter({ has: target.getByRole('button', { name: 'Save task' }) });
@@ -309,7 +296,7 @@ test('a second account cannot edit another account’s goal, project, task, or p
       .locator('li')
       .filter({ has: other.getByRole('heading', { name: `Other ${tag} task` }) })
       .first();
-    await otherTask.getByText('Edit task').click();
+    await otherTask.getByRole('button', { name: 'Edit' }).click();
     const taskForm = otherTask
       .locator('form')
       .filter({ has: other.getByRole('button', { name: 'Save task' }) });

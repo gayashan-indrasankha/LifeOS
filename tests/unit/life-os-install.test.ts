@@ -50,28 +50,34 @@ describe('Personal Life OS isolated PGlite installation', () => {
 
   it('previews without writes, installs linked data, and repeats without duplicates', async () => {
     const preview = await previewPersonalLifeOs('owner', options);
-    expect(preview.items.filter((item) => item.status === 'new')).toHaveLength(82);
+    expect(preview.items.filter((item) => item.status === 'new')).toHaveLength(59);
     expect(preview.items.some((item) => item.type === 'Weekly block')).toBe(false);
     expect(await count('goals')).toBe(0);
     const result = await installPersonalLifeOs('owner', options);
     expect(result.conflicts).toBe(0);
-    expect(result.created).toBe(82);
+    expect(result.created).toBe(59);
     expect(await count('goals')).toBe(8);
     expect(await count('projects')).toBe(3);
-    expect(await count('tasks')).toBe(30);
-    expect(await count('subjects')).toBe(5);
+    expect(await count('tasks')).toBe(33);
+    // Subjects and interview topics have no page, so nothing hidden is created.
+    expect(await count('subjects')).toBe(0);
     expect(await count('habits')).toBe(8);
     expect(await count('time_blocks')).toBe(0);
-    expect(await count('interview_topics')).toBe(21);
+    expect(await count('interview_topics')).toBe(0);
     expect(await count('meal_templates')).toBe(6);
     const blankMeals = await client.query<{ count: number }>(
       `SELECT count(*)::int AS count FROM meal_templates WHERE user_id='owner' AND planned_calories IS NULL AND planned_protein IS NULL AND planned_carbs IS NULL AND planned_fat IS NULL`,
     );
     expect(blankMeals.rows[0].count).toBe(6);
-    const unplannedTasks = await client.query<{ count: number }>(
-      `SELECT count(*)::int AS count FROM tasks WHERE user_id='owner' AND scheduled_date IS NULL AND daily_priority IS NULL`,
+    const planned = await client.query<{ template_key: string; day: string; rank: number | null }>(
+      `SELECT template_key, scheduled_date::text AS day, daily_priority AS rank FROM tasks
+       WHERE user_id='owner' AND scheduled_date IS NOT NULL ORDER BY template_key`,
     );
-    expect(unplannedTasks.rows[0].count).toBe(30);
+    expect(planned.rows).toEqual([
+      { template_key: 'academic-starter-1', day: '2026-10-09', rank: null },
+      { template_key: 'industry-project-milestone-1', day: '2026-10-09', rank: null },
+      { template_key: 'interview-starter-1', day: '2026-10-09', rank: null },
+    ]);
     const nutrition = await client.query<{ nutrition_enabled: boolean }>(
       'SELECT nutrition_enabled FROM user_settings WHERE user_id=$1',
       ['owner'],
@@ -109,7 +115,7 @@ describe('Personal Life OS isolated PGlite installation', () => {
     const repeat = await installPersonalLifeOs('owner', options);
     expect(repeat.created).toBe(0);
     expect(await count('meal_templates')).toBe(5);
-    expect(await count('tasks')).toBe(29);
+    expect(await count('tasks')).toBe(32);
     const title = await client.query<{ title: string }>(
       `SELECT title FROM goals WHERE user_id='owner' AND template_key='university'`,
     );

@@ -1,22 +1,16 @@
 import { expect, test } from '@playwright/test';
+import { registerAccount } from './support/account';
 import postgres from 'postgres';
 
 test('future habit schedule, archive, and restore preserve earlier checked days', async ({
   page,
 }) => {
-  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const name = `Dated habit ${tag}`;
-  await page.goto('/register');
-  await page.getByLabel('Your name').fill('Dated Habit');
-  await page.getByLabel('Email address').fill(`dated-habit-${tag}@example.test`);
-  await page.getByLabel('Password', { exact: true }).fill('Dated-habit-password-42');
-  await page.getByLabel('Confirm password').fill('Dated-habit-password-42');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await registerAccount(page, { name: 'Dated Habit', email: `dated-habit-${tag}@example.test` });
   await page.goto('/habits/new');
-  await page.getByLabel(/Habit Name/).fill(name);
-  await page.getByLabel(/Monthly Target/).fill('8');
+  await page.getByLabel('Habit name').fill(name);
+  await page.getByLabel('Monthly target').fill('8');
   await page.getByLabel('Start Date').fill('2026-10-01');
   await page.getByRole('button', { name: 'Save Habit' }).click();
   await expect(page).toHaveURL(/\/habits$/);

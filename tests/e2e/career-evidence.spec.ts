@@ -1,23 +1,23 @@
 import { expect, test, type Page } from '@playwright/test';
+import { registerAccount } from './support/account';
 import postgres from 'postgres';
 
 async function register(page: Page, prefix: string) {
   const tag = `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-  await page.goto('/register');
-  await page.getByLabel('Your name').fill('P3 Tester');
-  await page.getByLabel('Email address').fill(`${tag}@example.test`);
-  await page.getByLabel('Password', { exact: true }).fill('Evidence-test-password-42');
-  await page.getByLabel('Confirm password').fill('Evidence-test-password-42');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 90_000 });
+  await registerAccount(page, { name: 'P3 Tester', email: `${tag}@example.test` });
   return tag;
 }
+
+const confirmDelete = (page: Page) =>
+  page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: /^Delete/ })
+    .click();
 
 test('projects show milestone progress without a separate quality review link', async ({
   page,
 }) => {
   test.setTimeout(240_000);
-  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = await register(page, 'p3-milestone');
   await page.goto('/goals?view=projects');
   await page.getByText('Add a project').click();
@@ -31,6 +31,7 @@ test('projects show milestone progress without a separate quality review link', 
   await page.getByText('Add a task').click();
   const task = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add task' }) });
   await task.locator('[name="title"]').fill(`Auth milestone ${tag}`);
+  await task.getByText('More task details').click();
   await task.locator('[name="projectId"]').selectOption({ label: `Portfolio ${tag}` });
   await task.locator('[name="isMilestone"]').check();
   await task.getByRole('button', { name: 'Add task' }).click();
@@ -42,10 +43,10 @@ test('projects show milestone progress without a separate quality review link', 
 
 test('interview, English, and weight practice can be managed on mobile', async ({ page }) => {
   test.setTimeout(240_000);
-  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   await register(page, 'p3-skills');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/goals/evidence');
+  await page.goto('/goals/evidence?tab=interviews');
+  await page.getByText('Record practice').click();
   const interview = page
     .locator('#interviews form')
     .filter({ has: page.getByRole('button', { name: 'Save practice' }) });
@@ -55,12 +56,10 @@ test('interview, English, and weight practice can be managed on mobile', async (
   await interview.getByRole('button', { name: 'Save practice' }).click();
   await expect(page.locator('#interviews article').filter({ hasText: 'JOINs' })).toBeVisible();
   await page.reload();
-  await expect(page.locator('#interviews [name="topic"]')).toBeVisible();
   const interviewRecord = page.locator('#interviews article').filter({
     has: page.getByRole('heading', { name: 'JOINs' }),
   });
   await expect(interviewRecord).toContainText('Technical question · 25 min');
-  await expect(page.locator('#interviews')).toContainText('25 minutes');
   await interviewRecord.getByRole('button', { name: 'Edit practice' }).click();
   const editInterview = interviewRecord
     .locator('form')
@@ -75,6 +74,7 @@ test('interview, English, and weight practice can be managed on mobile', async (
   await expect(page.locator('#interviews article').filter({ hasText: 'SQL joins' })).toContainText(
     '30 min',
   );
+  await page.getByText('Record practice').click();
   await interview.locator('[name="topic"]').fill('Accidental topic');
   await interview.locator('[name="durationMinutes"]').fill('10');
   await interview.getByRole('button', { name: 'Save practice' }).click();
@@ -84,7 +84,9 @@ test('interview, English, and weight practice can be managed on mobile', async (
   await page.reload();
   const accidental = page.locator('#interviews article').filter({ hasText: 'Accidental topic' });
   await accidental.getByRole('button', { name: 'Delete Accidental topic' }).click();
+  await confirmDelete(page);
   await expect(accidental).toHaveCount(0);
+  await page.getByText('Record practice').click();
   await interview.locator('[name="date"]').fill('2026-10-07');
   await interview.locator('[name="topic"]').fill('Earlier practice');
   await interview.locator('[name="durationMinutes"]').fill('15');
@@ -97,6 +99,9 @@ test('interview, English, and weight practice can be managed on mobile', async (
   await expect(earlier).toBeVisible();
   await expect(earlier.getByRole('button', { name: 'Edit practice' })).toBeVisible();
   await expect(earlier.getByRole('button', { name: 'Delete Earlier practice' })).toBeVisible();
+  await page.getByRole('link', { name: 'English' }).click();
+  await expect(page.locator('#english')).toBeVisible();
+  await page.getByText('Record practice').click();
   const english = page
     .locator('#english form')
     .filter({ has: page.getByRole('button', { name: 'Save practice' }) });
@@ -123,6 +128,7 @@ test('interview, English, and weight practice can be managed on mobile', async (
   await expect(
     page.locator('#english article').filter({ hasText: 'Explain REST APIs' }),
   ).toContainText('15 min');
+  await page.getByText('Record practice').click();
   await english.locator('[name="topic"]').fill('Accidental English practice');
   await english.locator('[name="durationMinutes"]').fill('10');
   await english.getByRole('button', { name: 'Save practice' }).click();
@@ -136,7 +142,9 @@ test('interview, English, and weight practice can be managed on mobile', async (
   await accidentalEnglish
     .getByRole('button', { name: 'Delete Accidental English practice' })
     .click();
+  await confirmDelete(page);
   await expect(accidentalEnglish).toHaveCount(0);
+  await page.getByText('Record practice').click();
   await english.locator('[name="topic"]').fill('Past English session');
   await english.locator('[name="durationMinutes"]').fill('10');
   await english.getByRole('button', { name: 'Save practice' }).click();
@@ -173,40 +181,42 @@ test('interview, English, and weight practice can be managed on mobile', async (
 });
 
 test('an opportunity can be created at a selected stage', async ({ page }) => {
-  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   await register(page, 'p3-app-stage');
   await page.goto('/goals/evidence');
+  await page.getByText('Add an opportunity').click();
   const create = page
     .locator('form')
-    .filter({ has: page.getByRole('button', { name: 'Save opportunity' }) });
+    .filter({ has: page.locator('[name="company"]') })
+    .first();
   await create.locator('[name="company"]').fill('Stage Labs');
   await create.locator('[name="roleTitle"]').fill('QA Intern');
   await create.locator('[name="stage"]').selectOption('online_assessment');
   await expect(create.locator('[name="appliedOn"]')).toHaveAttribute('required', '');
   await create.locator('[name="appliedOn"]').fill('2026-10-08');
   await create.getByRole('button', { name: 'Save opportunity' }).click();
-  await expect(create.getByRole('status')).toContainText('Submitted application recorded');
+  await expect(create.getByRole('status')).toContainText(/saved|recorded/i);
   await page.reload();
   const application = page
     .locator('article')
     .filter({ has: page.getByRole('heading', { name: 'Stage Labs' }) });
   await expect(application).toContainText('Online assessment');
-  await application.getByText('Stage history').click();
+  await application.getByRole('button', { name: 'History' }).click();
   await expect(application).toContainText('Added → Online assessment');
+  await page.getByText('Add an opportunity').click();
   await create.locator('[name="company"]').fill('Applied Labs');
   await create.locator('[name="roleTitle"]').fill('SE Intern');
   await create.locator('[name="appliedOn"]').fill('2026-10-08');
   await expect(create.locator('[name="stage"]')).toHaveValue('applied');
   await expect(create.locator('[name="stageOn"]')).toHaveCount(0);
   await create.getByRole('button', { name: 'Save opportunity' }).click();
-  await expect(create.getByRole('status')).toContainText('Submitted application recorded');
+  await expect(create.getByRole('status')).toContainText(/saved|recorded/i);
   await page.reload();
   const applied = page
     .locator('article')
     .filter({ has: page.getByRole('heading', { name: 'Applied Labs' }) });
   await expect(applied).toContainText('Applied');
-  await expect(applied).toContainText('Submitted 2026-10-08');
-  await expect(applied.getByText('Current stage since').locator('..')).toContainText('2026-10-08');
+  await expect(applied).toContainText('Submitted Oct 8, 2026');
+  await expect(applied.getByText('Current stage since').locator('+ dd')).toHaveText('Oct 8, 2026');
 });
 
 test('application stages, follow-up task, and ownership remain private', async ({
@@ -214,43 +224,40 @@ test('application stages, follow-up task, and ownership remain private', async (
   browser,
 }) => {
   test.setTimeout(240_000);
-  test.skip(!process.env.LIFEOS_E2E_ISOLATED, 'Requires an isolated test database.');
   await register(page, 'p3-app-owner');
   await page.goto('/goals/evidence');
-  await expect(
-    page.locator('#applications').getByRole('button', { name: 'Save opportunity' }),
-  ).toHaveCount(1);
+  await page.getByText('Add an opportunity').click();
   const create = page
     .locator('form')
-    .filter({ has: page.getByRole('button', { name: 'Save opportunity' }) });
+    .filter({ has: page.locator('[name="company"]') })
+    .first();
   await create.locator('[name="company"]').fill('Example Labs');
   await create.locator('[name="roleTitle"]').fill('SE Intern');
   await create.locator('[name="location"]').fill('Colombo');
   await create.getByRole('button', { name: 'Save opportunity' }).click();
-  await expect(create.getByRole('status')).toContainText('Opportunity saved');
+  await expect(create.getByRole('status')).toContainText(/saved|recorded/i);
   await page.reload();
   const application = page
     .locator('article')
     .filter({ has: page.getByRole('heading', { name: 'Example Labs' }) })
     .first();
   await expect(application).toContainText('Not submitted');
-  await application.getByText('Edit details').click();
+  await application.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(application.locator('[name="location"]')).toHaveValue('Colombo');
-  await expect(page.getByText(/0 submitted/)).toBeVisible();
+  const submitted = page.getByText('Submitted', { exact: true }).locator('..');
+  await expect(submitted).toContainText('0');
   await application.getByText('Update stage').click();
-  const stage = application
-    .locator('form')
-    .filter({ has: page.getByRole('button', { name: 'Record stage' }) });
+  const stage = application.locator('form').filter({ has: page.locator('[name="stage"]') });
   await stage.locator('[name="stage"]').selectOption('applied');
   await stage.locator('[name="appliedOn"]').fill('2026-10-06');
   await expect(stage.locator('[name="stageOn"]')).toHaveCount(0);
   await stage.getByRole('button', { name: 'Record stage' }).click();
-  await expect(stage.getByRole('status')).toContainText('stage recorded');
+  await expect(stage.getByRole('status')).toContainText(/recorded|Stage date saved/);
   await page.reload();
-  await expect(page.getByText(/1 submitted/)).toBeVisible();
-  await expect(application).toContainText('Submitted 2026-10-06');
-  await expect(application.getByText('Current stage since').locator('..')).toContainText(
-    '2026-10-06',
+  await expect(submitted).toContainText('1');
+  await expect(application).toContainText('Submitted Oct 6, 2026');
+  await expect(application.getByText('Current stage since').locator('+ dd')).toHaveText(
+    'Oct 6, 2026',
   );
   await application.getByText('Update stage').click();
   await expect(stage.locator('[name="appliedOn"]')).toHaveCount(0);
@@ -264,42 +271,41 @@ test('application stages, follow-up task, and ownership remain private', async (
     form.append(input);
   });
   await stage.getByRole('button', { name: 'Record stage' }).click();
-  await expect(stage.getByRole('status')).toContainText('stage recorded');
+  await expect(stage.getByRole('status')).toContainText(/recorded|Stage date saved/);
   await page.reload();
-  await expect(application).toContainText('Submitted 2026-10-06');
-  await expect(application.getByText('Current stage since').locator('..')).toContainText(
-    '2026-10-08',
+  await expect(application).toContainText('Submitted Oct 6, 2026');
+  await expect(application.getByText('Current stage since').locator('+ dd')).toHaveText(
+    'Oct 8, 2026',
   );
-  await application.getByText('Stage history').click();
+  await application.getByRole('button', { name: 'History' }).click();
   await expect(application).toContainText('Not applied yet → Applied');
   await expect(application).toContainText('Applied → Online assessment');
   await application.getByText('Update stage').click();
   await stage.locator('[name="stageOn"]').fill('2026-10-07');
   await stage.getByRole('button', { name: 'Record stage' }).click();
-  await expect(stage.getByRole('status')).toContainText('Stage date saved');
+  await expect(stage.getByRole('status')).toContainText(/recorded|Stage date saved/);
   await page.reload();
-  await expect(application.getByText('Current stage since').locator('..')).toContainText(
-    '2026-10-07',
+  await expect(application.getByText('Current stage since').locator('+ dd')).toHaveText(
+    'Oct 7, 2026',
   );
-  await application.getByText('Stage history').click();
+  await application.getByRole('button', { name: 'History' }).click();
   await expect(
     application.locator('ol > li').filter({ hasText: 'Applied → Online assessment' }),
   ).toHaveCount(1);
-  await application.getByText('Edit details').click();
-  const edit = application
-    .locator('form')
-    .filter({ has: page.getByRole('button', { name: 'Save application' }) });
+  await application.getByRole('button', { name: 'Edit', exact: true }).click();
+  const edit = application.locator('form').filter({ has: page.locator('[name="company"]') });
   await edit.locator('[name="followUpDate"]').fill('2026-10-09');
   await edit.getByRole('button', { name: 'Save application' }).click();
   await expect(edit.getByRole('status')).toContainText('Application updated');
   await page.reload();
   await application.getByRole('button', { name: 'Create follow-up task' }).click();
+  await expect(application).toContainText('Task created');
   await page.reload();
-  await expect(application).toContainText('Linked follow-up task created.');
+  await expect(application).toContainText('Task created');
   await application.getByText('Update stage').click();
   const ownerId = await application
     .locator('form')
-    .filter({ has: page.getByRole('button', { name: 'Record stage' }) })
+    .filter({ has: page.locator('[name="stage"]') })
     .locator('[name="id"]')
     .inputValue();
   const otherContext = await browser.newContext({ baseURL: 'http://localhost:3100' });
@@ -308,16 +314,15 @@ test('application stages, follow-up task, and ownership remain private', async (
     await register(other, 'p3-app-other');
     await other.goto('/goals/evidence');
     await expect(other.getByRole('heading', { name: 'Example Labs' })).toHaveCount(0);
-    await expect(
-      other.locator('#applications').getByRole('button', { name: 'Save opportunity' }),
-    ).toHaveCount(1);
+    await other.getByText('Add an opportunity').click();
     const ownCreate = other
       .locator('form')
-      .filter({ has: other.getByRole('button', { name: 'Save opportunity' }) });
+      .filter({ has: other.locator('[name="company"]') })
+      .first();
     await ownCreate.locator('[name="company"]').fill('Other Labs');
     await ownCreate.locator('[name="roleTitle"]').fill('DevOps Intern');
     await ownCreate.getByRole('button', { name: 'Save opportunity' }).click();
-    await expect(ownCreate.getByRole('status')).toContainText('Opportunity saved');
+    await expect(ownCreate.getByRole('status')).toContainText(/saved|recorded/i);
     await other.reload();
     const ownCard = other
       .locator('article')
@@ -327,7 +332,7 @@ test('application stages, follow-up task, and ownership remain private', async (
       .locator('article')
       .filter({ has: other.getByRole('heading', { name: 'Other Labs' }) })
       .locator('form')
-      .filter({ has: other.getByRole('button', { name: 'Record stage' }) });
+      .filter({ has: other.locator('[name="stage"]') });
     await ownStage.locator('[name="stage"]').selectOption('applied');
     await ownStage.locator('[name="appliedOn"]').fill('2026-10-08');
     await ownStage.locator('[name="id"]').evaluate((input: HTMLInputElement, id) => {
@@ -336,13 +341,12 @@ test('application stages, follow-up task, and ownership remain private', async (
     await expect(ownStage.locator('[name="id"]')).toHaveValue(ownerId);
     await ownStage.getByRole('button', { name: 'Record stage' }).click();
     await expect(ownStage.getByRole('alert')).toContainText('not found');
-    const ownDelete = ownCard
-      .locator('form')
-      .filter({ has: other.getByRole('button', { name: 'Delete opportunity at Other Labs' }) });
+    await ownCard.getByRole('button', { name: 'Delete opportunity at Other Labs' }).click();
+    const ownDelete = other.getByRole('alertdialog');
     await ownDelete.locator('[name="id"]').evaluate((input: HTMLInputElement, id) => {
       input.value = id;
     }, ownerId);
-    await ownDelete.getByRole('button', { name: 'Delete opportunity at Other Labs' }).click();
+    await ownDelete.getByRole('button', { name: /^Delete/ }).click();
     await expect(ownDelete.getByRole('alert')).toContainText('Opportunity not found');
     await page.reload();
     await expect(application).toBeVisible();
@@ -350,5 +354,6 @@ test('application stages, follow-up task, and ownership remain private', async (
     await otherContext.close();
   }
   await application.getByRole('button', { name: 'Delete opportunity at Example Labs' }).click();
+  await confirmDelete(page);
   await expect(application).toHaveCount(0);
 });

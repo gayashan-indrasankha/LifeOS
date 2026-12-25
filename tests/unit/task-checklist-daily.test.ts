@@ -14,7 +14,7 @@ vi.mock('@/lib/db', () => ({
 vi.mock('@/lib/auth/session', () => ({ requireUser: async () => ({ id: 'owner' }) }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
-import { createTaskAction, toggleTaskChecklistItemAction } from '@/lib/actions/life-actions';
+import { createTaskAction, toggleTaskChecklistItemAction } from '@/lib/actions/task-actions';
 import { getTaskChecklistDoneByDate } from '@/lib/dal/life';
 
 let client: PGlite;
