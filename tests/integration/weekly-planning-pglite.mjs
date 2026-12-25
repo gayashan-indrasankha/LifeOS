@@ -7,7 +7,7 @@ const client = new PGlite();
 try {
   await migrate(drizzle({ client }), { migrationsFolder: 'lib/db/migrations' });
   await client.query(
-    "INSERT INTO \"user\" (id, name, email) VALUES ('owner', 'Owner', 'owner-p2-pglite@example.test'), ('other', 'Other', 'other-p2-pglite@example.test')",
+    "INSERT INTO \"user\" (id, name, email) VALUES ('owner', 'Owner', 'owner@example.test'), ('other', 'Other', 'other@example.test')",
   );
   const plan = await client.query(
     "INSERT INTO time_off_days (user_id, date, type) VALUES ('owner', '2026-10-10', 'Travel') RETURNING id",
@@ -45,7 +45,7 @@ try {
   const entries = await client.query("SELECT * FROM habit_entries WHERE user_id = 'owner'");
   assert.equal(entries.rows.length, 0);
   console.log(
-    'P2 PGlite fresh migrations, duplicate prevention, owner FKs, and minimum-action separation: PASS',
+    'PGlite weekly planning: fresh migrations, duplicate prevention, owner FKs, and minimum-action separation: PASS',
   );
 } finally {
   await client.close();

@@ -163,24 +163,25 @@ export type ApplicationStage = {
   appliedOn: string | null;
   followUpDate: string | null;
 };
+export const ACTIVE_STAGES = [
+  'applied',
+  'online_assessment',
+  'technical_interview',
+  'hr_interview',
+  'custom',
+];
+export const INTERVIEW_STAGES = ['technical_interview', 'hr_interview'];
 export function pipelineSummary(applications: ApplicationStage[], today: string) {
-  const activeStages = new Set([
-    'applied',
-    'online_assessment',
-    'technical_interview',
-    'hr_interview',
-    'custom',
-  ]);
-  const interviewStages = new Set(['technical_interview', 'hr_interview']);
   return {
     submitted: applications.filter((item) => item.appliedOn != null).length,
-    active: applications.filter((item) => activeStages.has(item.stage)).length,
+    active: applications.filter((item) => ACTIVE_STAGES.includes(item.stage)).length,
     assessments: applications.filter((item) => item.stage === 'online_assessment').length,
-    interviews: applications.filter((item) => interviewStages.has(item.stage)).length,
+    interviews: applications.filter((item) => INTERVIEW_STAGES.includes(item.stage)).length,
     offers: applications.filter((item) => item.stage === 'offer').length,
     rejected: applications.filter((item) => item.stage === 'rejected').length,
     overdue: applications.filter(
-      (item) => item.followUpDate && item.followUpDate < today && activeStages.has(item.stage),
+      (item) =>
+        item.followUpDate && item.followUpDate < today && ACTIVE_STAGES.includes(item.stage),
     ).length,
   };
 }

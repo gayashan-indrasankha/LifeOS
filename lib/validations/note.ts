@@ -1,8 +1,10 @@
-import { z } from 'zod';
+import { z } from '@/lib/validations/zod';
+import { calendarDate, text } from './common';
 
 export const NoteUpsertSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format'),
-  content: z.string().min(1, 'Journal entry cannot be empty').max(10000),
+  date: calendarDate,
+  // Blank text removes a saved entry.
+  content: text().max(10000, 'Keep the entry to 10,000 characters or fewer.'),
 });
 
 export type NoteUpsertInput = z.infer<typeof NoteUpsertSchema>;

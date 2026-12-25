@@ -16,7 +16,7 @@ const connection = {
   password: decodeURIComponent(parsed.password),
 };
 const admin = postgres({ ...connection, database: parsed.pathname.slice(1), max: 1 });
-const database = `lifeos_p1_test_${randomUUID().replaceAll('-', '')}`;
+const database = `lifeos_planning_edits_${randomUUID().replaceAll('-', '')}`;
 let created = false;
 try {
   await admin.unsafe(`CREATE DATABASE "${database}"`);
@@ -24,7 +24,7 @@ try {
   const sql = postgres({ ...connection, database, max: 4 });
   try {
     await migrate(drizzle(sql), { migrationsFolder: 'lib/db/migrations' });
-    await sql`INSERT INTO "user" (id, name, email) VALUES ('owner', 'Owner', 'owner-p1@example.test'), ('other', 'Other', 'other-p1@example.test')`;
+    await sql`INSERT INTO "user" (id, name, email) VALUES ('owner', 'Owner', 'owner@example.test'), ('other', 'Other', 'other@example.test')`;
     const [goal] =
       await sql`INSERT INTO goals (user_id, area, title, template_key) VALUES ('owner', 'Career', 'Original', 'template-goal') RETURNING id`;
     const [otherGoal] =
@@ -116,7 +116,7 @@ try {
       [1, 2, 3],
     );
     console.log(
-      'P1 PostgreSQL persistence, ownership constraints, archive, swap, replacement, and concurrent rank operations: PASS',
+      'PostgreSQL planning edits: persistence, ownership constraints, archive, swap, replacement, and concurrent rank operations: PASS',
     );
   } finally {
     await sql.end();

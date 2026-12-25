@@ -1,4 +1,5 @@
 import { getTableColumns } from 'drizzle-orm';
+import { PgVarchar } from 'drizzle-orm/pg-core';
 import {
   applicationStageHistory,
   dayPlans,
@@ -34,6 +35,9 @@ import {
   userSettings,
   weeklyReviews,
 } from '@/lib/db/schema';
+import { normalizeLifeArea } from '@/lib/life-areas';
+import { dueDateAfterMove } from '@/lib/planning/task-recurrence';
+import { fieldRules } from './field-rules';
 
 // Parents precede their dependants. Restore uses this order; deletion reverses it.
 export const backupTables = [
@@ -83,6 +87,21 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export class BackupFormatError extends Error {}
+
+const isTooLong = (column: unknown, value: string) =>
+  column instanceof PgVarchar && value.length > (column.length ?? Infinity);
+
+/** Apply the data repairs of later migrations, so that older backups still restore. */
+function repairLegacyRecord(name: string, record: Record<string, unknown>) {
+  if (name === 'tasks')
+    record.dueDate = dueDateAfterMove(
+      (record.dueDate as string | null) ?? null,
+      (record.scheduledDate as string | null) ?? null,
+    );
+  for (const key of ['area', 'category'])
+    if (record[key] === 'Emotional Well-bein') record[key] = normalizeLifeArea(record[key]);
+  return record;
+}
 
 export function parseBackup(value: unknown): ParsedBackup {
   if (!isObject(value) || (value.schemaVersion !== 1 && value.schemaVersion !== 2)) {
@@ -155,12 +174,15 @@ export function parseBackup(value: unknown): ParsedBackup {
             throw new BackupFormatError(`Invalid ${key} in ${name} record ${index + 1}.`);
           record[key] = field;
         } else {
-          if (typeof field !== 'string')
+          if (typeof field !== 'string' || field.includes('\u0000') || isTooLong(column, field))
             throw new BackupFormatError(`Invalid ${key} in ${name} record ${index + 1}.`);
           record[key] = field;
         }
+        const rule = fieldRules(name, key, column.getSQLType());
+        if (rule && !rule(record[key]))
+          throw new BackupFormatError(`Invalid ${key} in ${name} record ${index + 1}.`);
       }
-      return record;
+      return repairLegacyRecord(name, record);
     });
   }
   return { schemaVersion: value.schemaVersion, exportedAt: value.exportedAt, rows, totalRecords };

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/validations/zod';
 
 export const ChecklistItemSchema = z.object({
   id: z.uuid(),
@@ -12,10 +12,24 @@ const MAX_CHECKLIST_ITEMS = 750;
 export function readChecklist(value: string | null): ChecklistItem[] {
   if (!value) return [];
   try {
-    return z.array(ChecklistItemSchema).max(MAX_CHECKLIST_ITEMS).parse(JSON.parse(value));
+    const saved: unknown = JSON.parse(value);
+    if (!Array.isArray(saved)) return [];
+    // One damaged item must not hide the rest, or the next edit would erase them.
+    return saved.slice(0, MAX_CHECKLIST_ITEMS).flatMap((item) => {
+      const parsed = ChecklistItemSchema.safeParse(item);
+      return parsed.success ? [parsed.data] : [];
+    });
   } catch {
     return [];
   }
+}
+
+/** At least half of the words survived, so this is an edit and not a new item. */
+function isRewording(before: string, after: string) {
+  const words = (value: string) => new Set(value.toLowerCase().split(/\s+/));
+  const [first, second] = [words(before), words(after)];
+  const shared = [...first].filter((word) => second.has(word)).length;
+  return shared * 2 >= Math.max(first.size, second.size);
 }
 
 export function checklistFromForm(
@@ -45,10 +59,18 @@ export function checklistFromForm(
   if (entries.some(({ text }) => !text || text.length > 160))
     return { items: [], error: 'Keep each checklist item to 160 characters or fewer.' };
   const used = new Set<string>();
+  const matches = entries.map(({ text }) => {
+    const same = previous.find((item) => item.text === text && !used.has(item.id));
+    if (same) used.add(same.id);
+    return same;
+  });
   return {
-    items: entries.map(({ text, section }) => {
-      const existing = previous.find((item) => item.text === text && !used.has(item.id));
-      if (existing) used.add(existing.id);
+    items: entries.map(({ text, section }, index) => {
+      // A reworded item keeps its id, because recorded days refer to that id.
+      const before = previous.length === entries.length ? previous[index] : undefined;
+      const reworded =
+        before && !used.has(before.id) && isRewording(before.text, text) ? before : undefined;
+      const existing = matches[index] ?? reworded;
       return {
         id: existing?.id ?? crypto.randomUUID(),
         text,
@@ -75,13 +97,22 @@ export function checklistToForm(items: ChecklistItem[]): string {
 }
 
 export function checklistActiveOn(
-  task: { scheduledDate: string | null; dueDate: string | null; status: string },
+  task: {
+    scheduledDate: string | null;
+    dueDate: string | null;
+    status: string;
+    recurrence?: string;
+  },
   date: string,
 ) {
+  // An overdue one-time task is carried over to today, and so is its checklist.
+  const open = task.recurrence === 'once' && !['done', 'cancelled'].includes(task.status);
   return (
     task.status !== 'cancelled' &&
     Boolean(
-      task.scheduledDate && date >= task.scheduledDate && (!task.dueDate || date <= task.dueDate),
+      task.scheduledDate &&
+      date >= task.scheduledDate &&
+      (open || !task.dueDate || date <= task.dueDate),
     )
   );
 }

@@ -7,7 +7,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
 const source = 'lib/db/migrations';
-const temp = await mkdtemp(join(tmpdir(), 'lifeos-refinement-'));
+const temp = await mkdtemp(join(tmpdir(), 'lifeos-habit-history-'));
 const client = new PGlite();
 try {
   const { mkdir } = await import('node:fs/promises');
@@ -19,7 +19,7 @@ try {
     await copyFile(join(source, `${entry.tag}.sql`), join(temp, `${entry.tag}.sql`));
   await migrate(drizzle({ client }), { migrationsFolder: temp });
   await client.query(
-    "INSERT INTO \"user\" (id,name,email) VALUES ('owner','Owner','legacy-refinement@example.test')",
+    "INSERT INTO \"user\" (id,name,email) VALUES ('owner','Owner','legacy-habits@example.test')",
   );
   const habit = (
     await client.query(
@@ -54,7 +54,7 @@ try {
     true,
   );
   console.log(
-    'Refinement PGlite 0013-to-0014 upgrade preserves legacy habit and entries without inferred old rules: PASS',
+    'PGlite habit history: 0013-to-0014 upgrade preserves legacy habit and entries without inferred old rules: PASS',
   );
 } finally {
   await client.close();

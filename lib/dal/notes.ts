@@ -74,6 +74,15 @@ export async function getJournalPage(
   return { entries, total, page, pages };
 }
 
+/** Returns whether there was a note to remove. */
+export async function deleteNote(userId: string, date: string) {
+  const removed = await db
+    .delete(dailyNotes)
+    .where(and(eq(dailyNotes.userId, userId), eq(dailyNotes.date, date)))
+    .returning({ id: dailyNotes.id });
+  return removed.length > 0;
+}
+
 /**
  * Upsert a daily note.
  */

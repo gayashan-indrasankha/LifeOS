@@ -16,7 +16,7 @@ const connection = {
   password: decodeURIComponent(parsed.password),
 };
 const admin = postgres({ ...connection, database: parsed.pathname.slice(1), max: 1 });
-const name = `lifeos_p2_test_${randomUUID().replaceAll('-', '')}`;
+const name = `lifeos_weekly_planning_${randomUUID().replaceAll('-', '')}`;
 let created = false;
 try {
   await admin.unsafe(`CREATE DATABASE "${name}"`);
@@ -24,7 +24,7 @@ try {
   const sql = postgres({ ...connection, database: name, max: 2 });
   try {
     await migrate(drizzle(sql), { migrationsFolder: 'lib/db/migrations' });
-    await sql`INSERT INTO "user" (id, name, email) VALUES ('owner', 'Owner', 'owner-p2@example.test'), ('other', 'Other', 'other-p2@example.test')`;
+    await sql`INSERT INTO "user" (id, name, email) VALUES ('owner', 'Owner', 'owner@example.test'), ('other', 'Other', 'other@example.test')`;
     const [plan] =
       await sql`INSERT INTO time_off_days (user_id, date, type, note) VALUES ('owner', '2026-10-10', 'Travel', 'Private') RETURNING id`;
     await assert.rejects(
@@ -56,7 +56,7 @@ try {
       await sql`SELECT flexible_capacity_minutes FROM user_settings WHERE user_id = 'owner'`;
     assert.equal(capacity.flexible_capacity_minutes, 45);
     console.log(
-      'P2 PostgreSQL fresh migrations, duplicate prevention, owner FKs, and minimum-action separation: PASS',
+      'PostgreSQL weekly planning: fresh migrations, duplicate prevention, owner FKs, and minimum-action separation: PASS',
     );
   } finally {
     await sql.end();

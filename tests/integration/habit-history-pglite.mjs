@@ -7,7 +7,7 @@ const client = new PGlite();
 try {
   await migrate(drizzle({ client }), { migrationsFolder: 'lib/db/migrations' });
   await client.query(
-    "INSERT INTO \"user\" (id,name,email) VALUES ('owner','Owner','owner-refinement@example.test'),('other','Other','other-refinement@example.test')",
+    "INSERT INTO \"user\" (id,name,email) VALUES ('owner','Owner','owner@example.test'),('other','Other','other@example.test')",
   );
   const habit = (
     await client.query(
@@ -140,7 +140,7 @@ try {
     0,
   );
   console.log(
-    'Refinement PGlite fresh migration, dated habit history, meal ownership and status persistence: PASS',
+    'PGlite habit history: fresh migration, dated habit history, meal ownership and status persistence: PASS',
   );
 } finally {
   await client.close();

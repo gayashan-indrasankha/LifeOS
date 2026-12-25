@@ -37,7 +37,7 @@ try {
   await writeFile(join(oldMigrations, 'meta', '_journal.json'), JSON.stringify(journal));
 
   for (const upgrade of [false, true]) {
-    const name = `lifeos_p0_test_${crypto.randomUUID().replaceAll('-', '')}`;
+    const name = `lifeos_scheduling_${crypto.randomUUID().replaceAll('-', '')}`;
     await admin.unsafe(`CREATE DATABASE "${name}"`);
     created.push(name);
     const sql = postgres({ ...connection, database: name, max: 2 });

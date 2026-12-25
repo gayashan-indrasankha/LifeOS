@@ -123,3 +123,12 @@ export function nextMonth(yearMonth: string): string {
 }
 
 export { toZonedTime, fromZonedTime };
+
+/** A calendar date such as "Oct 9". */
+export function shortDate(date: string) {
+  return new Intl.DateTimeFormat('en', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T12:00:00Z`));
+}

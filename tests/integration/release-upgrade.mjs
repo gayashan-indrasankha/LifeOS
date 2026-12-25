@@ -11,12 +11,12 @@ import { drizzle as postgresDrizzle } from 'drizzle-orm/postgres-js';
 import { migrate as postgresMigrate } from 'drizzle-orm/postgres-js/migrator';
 
 const folder = 'lib/db/migrations';
-const boundaries = [2, 6, 7, 8, 10, 12, 13, 23, 24, 25, 26, 27, 28];
+const boundaries = [2, 6, 7, 8, 10, 12, 13, 23, 24, 25, 26, 27, 28, 29];
 const fullJournal = JSON.parse(await readFile(join(folder, 'meta', '_journal.json'), 'utf8'));
 const files = await readdir(folder);
 assert.equal(
   fullJournal.entries.length,
-  29,
+  30,
   'Review the fixture boundaries when migrations change.',
 );
 for (const [index, entry] of fullJournal.entries.entries()) {
@@ -40,7 +40,7 @@ async function partialMigrations(boundary) {
   return dir;
 }
 
-async function fixture(query, boundary) {
+async function fixture(query, boundary, migrated = boundary) {
   await query(
     "INSERT INTO \"user\" (id,name,email) VALUES ('owner','Owner','release-owner@example.test'),('other','Other','release-other@example.test')",
   );
@@ -70,6 +70,13 @@ async function fixture(query, boundary) {
     "INSERT INTO tasks (user_id,goal_id,project_id,title,area,is_milestone,status) VALUES ('owner',$1,$2,'Legacy milestone','Career',true,'done') RETURNING id",
     [goal.id, project.id],
   );
+  if (migrated < 29) {
+    // A state that older versions could store and that 0029 repairs.
+    const [hidden] = await query(
+      "INSERT INTO tasks (user_id,title,area,scheduled_date,due_date) VALUES ('owner','Hidden task','Emotional Well-bein','2026-01-14','2026-01-12') RETURNING id",
+    );
+    ids.hiddenTask = hidden.id;
+  }
   if (boundary >= 25) {
     await query("UPDATE tasks SET recurrence='daily' WHERE id=$1", [task.id]);
     await query(
@@ -209,6 +216,15 @@ async function assertPreserved(query, ids, boundary, expectBackfill = true) {
     Array.from(checklistCompletions),
     boundary >= 27 ? [{ item_id: ids.checklistItem, date: '2026-01-01' }] : [],
   );
+  if (ids.hiddenTask) {
+    const [hidden] = await query('SELECT due_date::text AS due, area FROM tasks WHERE id=$1', [
+      ids.hiddenTask,
+    ]);
+    assert.deepEqual({ ...hidden }, { due: '2026-01-14', area: 'Emotional Well-being' });
+    // An account without settings keeps the zone it was shown before 0029.
+    const [zone] = await query("SELECT timezone FROM user_settings WHERE user_id='other'");
+    assert.equal(zone.timezone, 'Asia/Colombo');
+  }
   assert.equal((await one('time_block_exceptions', ids.exception)).block_id, ids.block);
   assert.equal(
     (
@@ -294,7 +310,7 @@ async function verifyFresh(engine, makeDatabase) {
   const database = await makeDatabase();
   try {
     await database.migrate(folder);
-    const ids = await fixture(database.query, 12);
+    const ids = await fixture(database.query, 12, fullJournal.entries.length - 1);
     await database.migrate(folder);
     await assertPreserved(database.query, ids, 12, false);
     const count = await database.query(

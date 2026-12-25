@@ -16,7 +16,7 @@ const connection = {
   password: decodeURIComponent(parsed.password),
 };
 const admin = postgres({ ...connection, database: parsed.pathname.slice(1), max: 1 });
-const name = `lifeos_p3_test_${randomUUID().replaceAll('-', '')}`;
+const name = `lifeos_evidence_${randomUUID().replaceAll('-', '')}`;
 let created = false;
 try {
   await admin.unsafe(`CREATE DATABASE "${name}"`);
@@ -24,7 +24,7 @@ try {
   const sql = postgres({ ...connection, database: name, max: 3 });
   try {
     await migrate(drizzle(sql), { migrationsFolder: 'lib/db/migrations' });
-    await sql`INSERT INTO "user" (id,name,email) VALUES ('owner','Owner','owner-p3@example.test'),('other','Other','other-p3@example.test')`;
+    await sql`INSERT INTO "user" (id,name,email) VALUES ('owner','Owner','owner@example.test'),('other','Other','other@example.test')`;
     const [subject] =
       await sql`INSERT INTO subjects (user_id,slot,name) VALUES ('owner',1,'Algorithms') RETURNING id`;
     const [topic] =
@@ -92,7 +92,7 @@ try {
     assert.equal(preserved.id, task.id);
     assert.equal(preserved.state, 'meets_criteria');
     console.log(
-      'P3 PostgreSQL fresh migration, owner FKs, stage transaction, and historical links: PASS',
+      'PostgreSQL evidence: fresh migration, owner FKs, stage transaction, and historical links: PASS',
     );
   } finally {
     await sql.end();

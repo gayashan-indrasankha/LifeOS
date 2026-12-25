@@ -8,7 +8,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { sql } from 'drizzle-orm';
 
 const migrations = 'lib/db/migrations';
-const old = await mkdtemp(join(tmpdir(), 'lifeos-p1-pglite-'));
+const old = await mkdtemp(join(tmpdir(), 'lifeos-planning-edits-'));
 const client = new PGlite();
 try {
   for (const file of await readdir(migrations))
@@ -20,7 +20,7 @@ try {
   const db = drizzle({ client });
   await migrate(db, { migrationsFolder: old });
   await client.query(
-    "INSERT INTO \"user\" (id, name, email) VALUES ('owner', 'Owner', 'owner-p1-pglite@example.test')",
+    "INSERT INTO \"user\" (id, name, email) VALUES ('owner', 'Owner', 'owner-planning-edits@example.test')",
   );
   const goal = await client.query(
     "INSERT INTO goals (user_id, area, title) VALUES ('owner', 'Career', 'Portfolio') RETURNING id",
@@ -51,7 +51,7 @@ try {
   ]);
   assert.ok(archived.rows[0].archived_at);
   console.log(
-    'PGlite P1 existing-schema upgrade, revision metadata, archive, and transaction lock: PASS',
+    'PGlite planning edits: existing-schema upgrade, revision metadata, archive, and transaction lock: PASS',
   );
 } finally {
   await client.close();

@@ -7,7 +7,7 @@ const client = new PGlite();
 try {
   await migrate(drizzle({ client }), { migrationsFolder: 'lib/db/migrations' });
   await client.query(
-    "INSERT INTO \"user\" (id,name,email) VALUES ('owner','Owner','owner-p3-pglite@example.test'),('other','Other','other-p3-pglite@example.test')",
+    "INSERT INTO \"user\" (id,name,email) VALUES ('owner','Owner','owner@example.test'),('other','Other','other@example.test')",
   );
   const subject = await client.query(
     "INSERT INTO subjects (user_id,slot,name) VALUES ('owner',1,'Algorithms') RETURNING id",
@@ -58,7 +58,7 @@ try {
     [application.rows[0].id],
   );
   assert.equal(history.rows[0].to_stage, 'saved');
-  console.log('P3 PGlite fresh migration, owner FKs, and evidence persistence: PASS');
+  console.log('PGlite evidence: fresh migration, owner FKs, and evidence persistence: PASS');
 } finally {
   await client.close();
 }

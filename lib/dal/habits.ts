@@ -1,9 +1,11 @@
 import { cache } from 'react';
-import { eq, and, asc, gte, inArray, sql } from 'drizzle-orm';
+import { eq, and, asc, gt, gte, inArray, sql } from 'drizzle-orm';
+import { z } from 'zod';
 import { db } from '@/lib/db';
 import { dayPlans, habitScheduleRevisions, habits, lifeOsSeedItems } from '@/lib/db/schema';
 import type { HabitCreateInput, HabitUpdateInput } from '@/lib/validations/habit';
 import { habitRuleOn } from '@/lib/analytics/habit-month-progress';
+import { UserFacingError } from '@/lib/utils/user-facing-error';
 
 // Deduplicate within one server render only; mutations and other devices always
 // read fresh data on the next request.
@@ -58,6 +60,7 @@ export async function getAllHabitsByUser(userId: string) {
  * Get a single habit by ID, scoped to the user.
  */
 export async function getHabitByIdAndUser(habitId: string, userId: string) {
+  if (!z.uuid().safeParse(habitId).success) return null;
   const [result, revisions] = await Promise.all([
     db
       .select()
@@ -121,16 +124,35 @@ export async function updateHabit(
       .select()
       .from(habits)
       .where(and(eq(habits.id, habitId), eq(habits.userId, userId)))
-      .limit(1);
+      .for('update');
     if (!existing || existing.archived) return null;
-    const schedule = input.schedule ?? existing.schedule;
-    const startDate = input.startDate ?? existing.startDate;
-    const endDate = input.endDate === undefined ? existing.endDate : input.endDate || null;
-    if (
-      schedule !== existing.schedule ||
-      startDate !== existing.startDate ||
-      endDate !== existing.endDate
-    ) {
+    const scheduleRevisions = await tx
+      .select()
+      .from(habitScheduleRevisions)
+      .where(
+        and(eq(habitScheduleRevisions.habitId, habitId), eq(habitScheduleRevisions.userId, userId)),
+      );
+    // Compare with the rule in force on that day. The habit row already holds
+    // the last planned schedule, which may only start later.
+    const rule = habitRuleOn({ ...existing, scheduleRevisions }, effectiveDate) ?? existing;
+    const schedule = input.schedule ?? rule.schedule;
+    const startDate = input.startDate ?? rule.startDate;
+    const endDate = input.endDate === undefined ? (rule.endDate ?? null) : input.endDate || null;
+    const scheduleChanged =
+      schedule !== rule.schedule ||
+      startDate !== rule.startDate ||
+      endDate !== (rule.endDate ?? null);
+    if (scheduleChanged) {
+      // The newest decision replaces changes that were planned for later days.
+      await tx
+        .delete(habitScheduleRevisions)
+        .where(
+          and(
+            eq(habitScheduleRevisions.habitId, habitId),
+            eq(habitScheduleRevisions.userId, userId),
+            gt(habitScheduleRevisions.effectiveDate, effectiveDate),
+          ),
+        );
       await tx
         .insert(habitScheduleRevisions)
         .values({
@@ -150,11 +172,12 @@ export async function updateHabit(
     const [updated] = await tx
       .update(habits)
       .set({
-        ...input,
+        name: input.name,
+        monthlyTarget: input.monthlyTarget,
+        ...(scheduleChanged ? { schedule, startDate, endDate } : {}),
         ...(input.description !== undefined ? { description: input.description || null } : {}),
         ...(input.icon !== undefined ? { icon: input.icon || null } : {}),
         ...(input.category !== undefined ? { category: input.category || null } : {}),
-        ...(input.endDate !== undefined ? { endDate } : {}),
         updatedAt: new Date(),
       })
       .where(and(eq(habits.id, habitId), eq(habits.userId, userId)))
@@ -177,7 +200,7 @@ async function setArchived(
       .select()
       .from(habits)
       .where(and(eq(habits.id, habitId), eq(habits.userId, userId)))
-      .limit(1);
+      .for('update');
     if (!habit) return null;
     if (habit.archived === archived) return habit;
     const revisions = await tx
@@ -266,14 +289,15 @@ export async function deleteHabit(habitId: string, userId: string) {
  */
 export async function reorderHabits(userId: string, orderedIds: string[]) {
   const ids = new Set(orderedIds);
-  if (ids.size !== orderedIds.length) throw new Error('Invalid habit order');
+  if (ids.size !== orderedIds.length)
+    throw new UserFacingError('Invalid habit order. Refresh and try again.');
   await db.transaction(async (tx) => {
     const owned = await tx
       .select({ id: habits.id })
       .from(habits)
       .where(and(eq(habits.userId, userId), eq(habits.archived, false)));
     if (owned.length !== orderedIds.length || owned.some(({ id }) => !ids.has(id)))
-      throw new Error('Invalid habit order');
+      throw new UserFacingError('Invalid habit order. Refresh and try again.');
     if (!orderedIds.length) return;
     // One parameterized update instead of a network round trip for every habit.
     const order = sql`case ${habits.id} ${sql.join(

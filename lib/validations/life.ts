@@ -1,15 +1,16 @@
-import { z } from 'zod';
-
-const optionalDate = z.union([z.iso.date(), z.literal('')]).transform((value) => value || null);
-const optionalText = (max: number) =>
-  z
-    .string()
-    .max(max)
-    .transform((value) => value.trim() || null);
-const optionalId = z.union([z.uuid(), z.literal('')]).transform((value) => value || null);
-const title = z.string().trim().min(1).max(160);
-const area = z.string().trim().min(1).max(80);
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:mm time');
+import { z } from '@/lib/validations/zod';
+import {
+  area,
+  calendarDate,
+  optionalDate,
+  optionalId,
+  optionalText,
+  optionalTime,
+  optionalUrl,
+  text,
+  time,
+  title,
+} from './common';
 
 export const GoalSchema = z.object({
   area,
@@ -23,21 +24,22 @@ export const GoalSchema = z.object({
   targetUnit: optionalText(32),
 });
 
+export const PROJECT_TYPES = [
+  'Industry Project',
+  'Software Engineering Portfolio',
+  'DevOps Portfolio',
+  'AI Engineering Portfolio',
+  'General',
+] as const;
+
 export const ProjectSchema = z.object({
   name: title,
   description: optionalText(2000),
-  type: z.enum([
-    'UCSC Industry Project',
-    'Software Engineering Portfolio',
-    'DevOps Portfolio',
-    'AI Engineering Portfolio',
-    'General',
-  ]),
+  // The last value is the old name of an industry project; saved ones still use it.
+  type: z.enum([...PROJECT_TYPES, 'UCSC Industry Project']),
   goalId: optionalId,
   deadline: optionalDate,
-  repositoryUrl: z
-    .union([z.url({ protocol: /^https?$/ }), z.literal('')])
-    .transform((value) => value || null),
+  repositoryUrl: optionalUrl,
 });
 
 export const TaskSchema = z
@@ -99,7 +101,7 @@ export const BlockSchema = z
       .string()
       .regex(/^[01]{7}$/)
       .refine((value) => value.includes('1'), 'Select at least one day'),
-    startDate: z.iso.date(),
+    startDate: calendarDate,
     endDate: optionalDate,
     isFixed: z.boolean(),
     taskId: optionalId,
@@ -118,20 +120,20 @@ export const BlockSchema = z
 
 export const ExceptionSchema = z.object({
   blockId: z.uuid(),
-  occurrenceDate: z.iso.date(),
+  occurrenceDate: calendarDate,
   status: z.enum(['started', 'completed', 'skipped', 'rescheduled', 'planned']),
   overrideDate: optionalDate,
-  overrideStartTime: z.union([time, z.literal('')]).transform((value) => value || null),
-  overrideEndTime: z.union([time, z.literal('')]).transform((value) => value || null),
+  overrideStartTime: optionalTime,
+  overrideEndTime: optionalTime,
   reason: optionalText(500),
   allowOverlap: z.boolean(),
 });
 
 export const MetricSchema = z.object({
-  date: z.iso.date(),
+  date: calendarDate,
   type: area,
   value: z.coerce.number().finite().min(0).max(100000),
-  unit: z.string().trim().min(1).max(24),
+  unit: text().min(1).max(24),
   note: optionalText(500),
 });
 
