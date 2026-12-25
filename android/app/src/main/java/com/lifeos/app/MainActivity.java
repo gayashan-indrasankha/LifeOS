@@ -38,7 +38,7 @@ import java.util.zip.ZipInputStream;
 public class MainActivity extends Activity {
     private static final int OPEN_BACKUP = 1;
     private static final int SAVE_BACKUP = 2;
-    private static final String VERSION = "0.1.0";
+    private static final long MAX_LOG_BYTES = 1024 * 1024;
 
     private WebView webView;
     private FrameLayout frame;
@@ -281,7 +281,7 @@ public class MainActivity extends Activity {
     }
 
     private File extractRuntime() throws IOException {
-        File target = new File(getFilesDir(), "runtime-" + VERSION);
+        File target = new File(getFilesDir(), "runtime-" + BuildConfig.VERSION_NAME);
         File marker = new File(target, "android/launcher.cjs");
         long packageUpdateTime;
         try {
@@ -335,7 +335,12 @@ public class MainActivity extends Activity {
                  FileOutputStream output = new FileOutputStream(log, true)) {
                 byte[] buffer = new byte[8192];
                 int count;
-                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                while ((count = input.read(buffer)) != -1) {
+                    // Start over when full, so the log cannot fill the phone.
+                    if (output.getChannel().size() + count > MAX_LOG_BYTES)
+                        output.getChannel().truncate(0);
+                    output.write(buffer, 0, count);
+                }
             } catch (IOException ignored) {
                 // The startup screen reports failure if the server exits.
             }

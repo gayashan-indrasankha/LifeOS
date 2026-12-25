@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, readdir, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -15,10 +16,11 @@ assert(
 const executablePath = process.env.LIFEOS_DESKTOP_EXE
   ? resolve(process.env.LIFEOS_DESKTOP_EXE)
   : join(output, 'win-unpacked', 'LifeOS.exe');
-const dataDir = await mkdtemp(join(tmpdir(), 'lifeos-portable-'));
-const password = 'Portable-test-password-42';
-const email = `portable-${Date.now()}@example.test`;
-const habit = `Portable habit ${Date.now()}`;
+const dataDir = await mkdtemp(join(tmpdir(), 'lifeos-packaged-'));
+const password = 'Packaged-test-password-42';
+const email = `packaged-${Date.now()}@example.test`;
+const habit = `Packaged habit ${Date.now()}`;
+const blockedByPolicy = [];
 let application;
 
 async function closeCleanly(window) {
@@ -46,6 +48,41 @@ function desktopEnvironment() {
   return environment;
 }
 
+/** The app exits at once when it cannot start, and leaves the reason in a file. */
+async function firstWindow() {
+  try {
+    const window = await application.firstWindow({ timeout: 90_000 });
+    window.on('console', (message) => {
+      if (message.text().includes('Content Security Policy')) blockedByPolicy.push(message.text());
+    });
+    return window;
+  } catch (error) {
+    const reason = await readFile(join(dataDir, 'startup-error.log'), 'utf8').catch(() => null);
+    throw reason ? new Error(`The packaged app did not start: ${reason}`) : error;
+  }
+}
+
+/** The package must be complete: Electron may not find modules outside its own folder. */
+function assertSelfContained() {
+  const resources = join(dirname(executablePath), 'resources');
+  const server = join(resources, 'app', '.next', 'standalone', 'server.js');
+  const script = `
+    const { createRequire } = require('node:module');
+    const { resolve } = createRequire(process.argv[1]);
+    console.log(JSON.stringify([...resolve.paths('next'), resolve('next'), resolve('@next/env')]));
+  `;
+  const { status, stdout, stderr } = spawnSync(executablePath, ['-e', script, server], {
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+    encoding: 'utf8',
+  });
+  assert.equal(status, 0, `The packaged server is incomplete:\n${stderr}`);
+  const project = resolve('.').toLowerCase();
+  for (const found of JSON.parse(stdout).map((entry) => entry.toLowerCase())) {
+    const inside = found.startsWith(dirname(executablePath).toLowerCase());
+    assert(inside || !found.startsWith(project), `The app would also search ${found}`);
+  }
+}
+
 async function start() {
   application = await electron.launch({
     executablePath,
@@ -53,7 +90,7 @@ async function start() {
     timeout: 120_000,
   });
   assert.equal(await application.evaluate(({ app }) => app.getVersion()), version);
-  const window = await application.firstWindow({ timeout: 90_000 });
+  const window = await firstWindow();
   await window.waitForURL(/\/(login|register)(\?|$)/, { timeout: 90_000 });
   if (await window.getByRole('heading', { name: 'Log in to LifeOS' }).isVisible()) {
     await window.getByRole('link', { name: 'Create an account' }).click();
@@ -65,8 +102,9 @@ async function start() {
 }
 
 try {
+  assertSelfContained();
   let window = await start();
-  await window.getByLabel('Your name').fill('Portable Release');
+  await window.getByLabel('Your name').fill('Packaged App');
   await window.getByLabel('Email address').fill(email);
   await window.getByLabel('Password', { exact: true }).fill(password);
   await window.getByLabel('Confirm password').fill(password);
@@ -85,14 +123,14 @@ try {
   await expect(
     window
       .getByRole('navigation', { name: /^(Main|Mobile) navigation$/ })
-      .getByRole('link', { name: 'Home' }),
+      .getByRole('link', { name: 'Dashboard' }),
   ).toBeVisible();
   const origin = new URL(window.url()).origin;
   assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
   await window.goto(`${origin}/habits/new`);
-  await window.getByLabel(/Habit Name/).fill(habit);
-  await window.getByLabel(/Monthly Target/).fill('1');
-  await window.getByRole('button', { name: 'Save Habit' }).click();
+  await window.getByLabel('Habit name').fill(habit);
+  await window.getByLabel('Monthly target').fill('1');
+  await window.getByRole('button', { name: 'Save habit' }).click();
   await expect(window).toHaveURL(/\/habits$/);
   await window.goto(`${origin}/dashboard`);
   const row = window.getByRole('row', { name: new RegExp(habit) });
@@ -130,7 +168,7 @@ try {
     env: desktopEnvironment(),
     timeout: 120_000,
   });
-  window = await application.firstWindow({ timeout: 90_000 });
+  window = await firstWindow();
   await window.waitForURL(/\/(dashboard|login)(\?|$)/, { timeout: 90_000 });
   if (await window.getByRole('heading', { name: 'Log in to LifeOS' }).isVisible()) {
     await window.getByLabel('Email address').fill(email);
@@ -161,6 +199,8 @@ try {
     assert.equal(response?.status(), 200, `Packaged route ${route}`);
   }
   await closeCleanly(window);
+  // Browser tests use the development server, whose policy is less strict.
+  assert.deepEqual(blockedByPolicy, [], 'The content security policy blocked part of the app.');
   console.log(
     `${executablePath} launch, authenticated UI, isolated PGlite, and restart persistence OK`,
   );
@@ -169,8 +209,8 @@ try {
   const resolved = await realpath(dataDir);
   if (
     dirname(resolved) !== (await realpath(tmpdir())) ||
-    !basename(resolved).startsWith('lifeos-portable-')
+    !basename(resolved).startsWith('lifeos-packaged-')
   )
-    throw new Error('Unsafe portable test cleanup path.');
+    throw new Error('Unsafe packaged app test cleanup path.');
   await rm(resolved, { recursive: true, force: true });
 }

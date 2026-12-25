@@ -2,6 +2,9 @@ plugins {
     id 'com.android.application'
 }
 
+def packageInfo = new groovy.json.JsonSlurper().parse(file('../../package.json'))
+def (major, minor, patch) = packageInfo.version.tokenize('.').collect { it as int }
+
 android {
     namespace 'com.lifeos.app'
     compileSdk 35
@@ -10,8 +13,9 @@ android {
         applicationId 'com.lifeos.app'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '0.1.0'
+        // package.json holds the only version number; 1.2.3 becomes code 10203.
+        versionCode major * 10000 + minor * 100 + patch
+        versionName packageInfo.version
         def cloudUrl = System.getenv('LIFEOS_CLOUD_URL') ?: ''
         if (cloudUrl) {
             def parsed = new URI(cloudUrl)

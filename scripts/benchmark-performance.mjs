@@ -198,9 +198,12 @@ try {
       for (const [name, heading] of [
         ['Today', 'Today'],
         ['Week', 'Your week'],
-        ['Home', 'LifeOS'],
+        ['Dashboard', 'Dashboard'],
       ]) {
         const start = performance.now();
+        // On phones the bottom bar keeps the less used pages behind More.
+        if (mobile && name === 'Dashboard')
+          await nav.getByRole('button', { name: 'More', exact: true }).click();
         await nav.getByRole('link', { name, exact: true }).click();
         await page.getByRole('heading', { name: heading, exact: true }).first().waitFor();
         client.navigation[name] = Math.round(performance.now() - start);

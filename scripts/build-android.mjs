@@ -38,7 +38,7 @@ for (const [name, file] of [
   try {
     await stat(file);
   } catch {
-    throw new Error(`${name} is missing: ${file}. See ANDROID.md.`);
+    throw new Error(`${name} is missing: ${file}. See docs/android.md.`);
   }
 }
 if (!process.env.JAVA_HOME) throw new Error('Set JAVA_HOME to JDK 17 or newer.');
