@@ -120,10 +120,12 @@ try {
     ),
   );
   await expect(window).toHaveURL(/\/dashboard/, { timeout: 20_000 });
+  await expect(window.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  // A small screen, like the one on the CI machine, shows the phone navigation.
   await expect(
-    window
-      .getByRole('navigation', { name: /^(Main|Mobile) navigation$/ })
-      .getByRole('link', { name: 'Dashboard' }),
+    window.getByRole('navigation', { name: /^(Main|Mobile) navigation$/ }).getByRole('link', {
+      name: 'Today',
+    }),
   ).toBeVisible();
   const origin = new URL(window.url()).origin;
   assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
