@@ -1,25 +1,19 @@
 import { expect, test } from '@playwright/test';
+import { registerAccount } from './support/account';
 
 test('habit editing, ordering, archive, and restore preserve completion history', async ({
   page,
 }) => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = Date.now();
   const first = `First habit ${tag}`;
   const renamed = `Renamed habit ${tag}`;
   const second = `Second habit ${tag}`;
-  await page.goto('/register');
-  await page.getByLabel('Your name').fill('Habit Release');
-  await page.getByLabel('Email address').fill(`habit-${tag}@example.test`);
-  await page.getByLabel('Password', { exact: true }).fill('Habit-release-password-42');
-  await page.getByLabel('Confirm password').fill('Habit-release-password-42');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await registerAccount(page, { name: 'Habit Release', email: `habit-${tag}@example.test` });
 
   for (const name of [first, second]) {
     await page.goto('/habits/new');
-    await page.getByLabel(/Habit Name/).fill(name);
-    await page.getByLabel(/Monthly Target/).fill('1');
+    await page.getByLabel('Habit name').fill(name);
+    await page.getByLabel('Monthly target').fill('1');
     await page.getByLabel('Start Date').fill('2026-10-01');
     await page.getByRole('button', { name: 'Save Habit' }).click();
     await expect(page).toHaveURL(/\/habits$/);
@@ -43,7 +37,7 @@ test('habit editing, ordering, archive, and restore preserve completion history'
   await actions.click();
   await page.getByRole('menuitem', { name: 'Edit' }).click();
   await expect(page.getByRole('heading', { name: 'Edit Habit' })).toBeVisible();
-  await page.getByLabel(/Habit Name/).fill(renamed);
+  await page.getByLabel('Habit name').fill(renamed);
   await page.getByRole('button', { name: 'Save Habit' }).click();
   await expect(page).toHaveURL(/\/habits$/);
   await expect(page.getByText(renamed)).toBeVisible();
@@ -67,6 +61,7 @@ test('habit editing, ordering, archive, and restore preserve completion history'
   await page.goto('/habits');
   await page.getByRole('button', { name: `Actions for ${renamed}` }).click();
   await page.getByRole('menuitem', { name: 'Delete habit' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete habit' }).click();
   await expect(page.getByText(renamed)).toHaveCount(0);
   await page.goto('/dashboard?month=2026-10');
   await expect(page.getByRole('row', { name: new RegExp(renamed) })).toHaveCount(0);

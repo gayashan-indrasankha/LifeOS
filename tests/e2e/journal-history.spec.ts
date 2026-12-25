@@ -1,18 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { registerAccount } from './support/account';
 import postgres from 'postgres';
 
 test('journal history stays browsable across years and pages', async ({ page }) => {
   test.setTimeout(120_000);
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
 
   const email = `journal-history-${Date.now()}@example.test`;
-  await page.goto('/register');
-  await page.getByLabel('Your name').fill('Journal Tester');
-  await page.getByLabel('Email address').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill('Journal-test-password-42');
-  await page.getByLabel('Confirm password').fill('Journal-test-password-42');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await registerAccount(page, { name: 'Journal Tester', email });
 
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false });
   try {
@@ -44,7 +38,7 @@ test('journal history stays browsable across years and pages', async ({ page }) 
   await entry.getByRole('button', { name: 'Close journal entry' }).click();
   await expect(entry).not.toBeVisible();
 
-  await page.getByRole('link', { name: 'Next' }).click();
+  await page.getByRole('link', { name: 'Older' }).click();
   await expect(
     page.getByRole('button', { name: 'Read journal entry for December 31, 2019' }),
   ).toBeVisible();

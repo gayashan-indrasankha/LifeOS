@@ -25,7 +25,7 @@ export function TaskRepeatField({
           name="recurrence"
           value={repeat}
           onChange={(event) => setRepeat(event.target.value)}
-          className="mt-1.5 min-h-11 w-full rounded-lg border bg-background px-3 font-normal"
+          className="field mt-1.5"
         >
           <option value="once">Complete once</option>
           <option value="daily">Every day</option>

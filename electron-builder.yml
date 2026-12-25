@@ -8,6 +8,12 @@ directories:
 files:
   - '**/*'
   - '!**/*.map'
+# electron-builder drops nested node_modules folders, so copy the one that
+# belongs to the standalone server separately.
+extraResources:
+  - from: desktop-stage/.next/standalone/node_modules
+    to: app/.next/standalone/node_modules
+    filter: ['**/*']
 win:
   icon: desktop/icon.ico
   target:

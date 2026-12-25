@@ -1,11 +1,15 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TaskChecklist } from '@/components/life/task-checklist';
-import { TaskEditForm } from '@/components/life/task-edit-form';
+import { TaskRow } from '@/components/goals/task-row';
 import type { tasks } from '@/lib/db/schema';
 
-vi.mock('@/lib/actions/life-actions', () => ({
+vi.mock('@/lib/actions/task-actions', () => ({
   toggleTaskChecklistItemAction: vi.fn(async () => ({ success: 'Checklist updated.' })),
+  updateTaskAction: vi.fn(),
+  toggleTaskOccurrenceAction: vi.fn(),
+  deleteTaskAction: vi.fn(),
+  endTaskSeriesAction: vi.fn(),
   editTaskAction: vi.fn(async () => ({ success: 'Task edited.' })),
 }));
 afterEach(cleanup);
@@ -82,18 +86,27 @@ describe('large checklist rendering', () => {
     expect(screen.getByText('Past and future daily checklists are read-only.')).toBeVisible();
   });
 
-  it('opens the existing editor on demand and retains unsaved edits when closed', () => {
-    const view = render(
-      <TaskEditForm task={task} area={task.area} areas={[task.area]} projects={[]} goals={[]} />,
+  it('opens the editor on demand and retains unsaved edits when closed', () => {
+    render(
+      <TaskRow
+        task={{ ...task, checklist: null }}
+        area={task.area}
+        today="2026-10-16"
+        doneToday={false}
+        checklistDoneIds={[]}
+        options={{ areas: [task.area], projects: [], goals: [] }}
+      />,
     );
-    expect(view.container.querySelectorAll('form')).toHaveLength(0);
-    const details = view.container.querySelector('details')!;
-    toggle(details, true);
-    const title = screen.getByLabelText('Title');
-    fireEvent.change(title, { target: { value: 'An unsaved title' } });
-    toggle(details, false);
-    toggle(details, true);
-    expect(screen.getByLabelText('Title')).toHaveValue('An unsaved title');
+    expect(screen.queryByLabelText('Task title')).toBeNull();
+    const edit = screen.getByRole('button', { name: 'Edit Preparation' });
+    fireEvent.click(edit);
+    fireEvent.change(screen.getByLabelText('Task title'), {
+      target: { value: 'An unsaved title' },
+    });
+    fireEvent.click(edit);
+    expect(screen.getByLabelText('Task title')).not.toBeVisible();
+    fireEvent.click(edit);
+    expect(screen.getByLabelText('Task title')).toHaveValue('An unsaved title');
     expect(screen.getByRole('button', { name: 'Save task' })).toBeVisible();
   });
 });

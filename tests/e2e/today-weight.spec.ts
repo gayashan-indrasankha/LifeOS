@@ -1,16 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { registerAccount } from './support/account';
 
 test('Today records and updates one daily weight measurement', async ({ page }) => {
   test.setTimeout(180_000);
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
 
-  await page.goto('/register');
-  await page.getByLabel('Your name').fill('Weight Tester');
-  await page.getByLabel('Email address').fill(`weight-${Date.now()}@example.test`);
-  await page.getByLabel('Password', { exact: true }).fill('Weight-test-password-42');
-  await page.getByLabel('Confirm password').fill('Weight-test-password-42');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await registerAccount(page, {
+    name: 'Weight Tester',
+    email: `weight-${Date.now()}@example.test`,
+  });
 
   await page.goto('/today');
   const weight = page.locator('#today-weight');

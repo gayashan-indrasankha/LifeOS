@@ -66,7 +66,7 @@ export function TaskChecklistField({
               placeholder={
                 '# Programming and OOP\n- Java basics\n- Classes and objects\n# Databases\n- SQL joins'
               }
-              className="mt-2 w-full rounded-lg border bg-background p-3 text-foreground"
+              className="field mt-1.5"
             />
           </label>
         </>

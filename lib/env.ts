@@ -1,15 +1,19 @@
 import { z } from 'zod';
 
-const serverEnvSchema = z.object({
-  DATABASE_URL: z
-    .url()
-    .refine((value) => value.startsWith('postgres://') || value.startsWith('postgresql://'), {
-      message: 'DATABASE_URL must be a PostgreSQL connection URL',
-    }),
-  BETTER_AUTH_SECRET: z.string().min(32),
-  BETTER_AUTH_URL: z.url(),
-  NEXT_PUBLIC_APP_URL: z.url().optional(),
-});
+const serverEnvSchema = z
+  .object({
+    DATABASE_URL: z
+      .url()
+      .refine((value) => value.startsWith('postgres://') || value.startsWith('postgresql://'), {
+        message: 'DATABASE_URL must be a PostgreSQL connection URL',
+      }),
+    BETTER_AUTH_SECRET: z.string().min(32),
+    BETTER_AUTH_URL: z.url(),
+    NEXT_PUBLIC_APP_URL: z.url().optional(),
+    SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
+    EMAIL_FROM: z.string().min(3).max(320).optional(),
+  })
+  .refine((values) => !values.SMTP_URL || values.EMAIL_FROM, { path: ['EMAIL_FROM'] });
 
 /** Origins Vercel assigns to a preview deployment: its own URL and its branch URL. */
 export function previewOrigins(values: Record<string, string | undefined>): string[] {
@@ -23,11 +27,13 @@ export function parseServerEnv(values: Record<string, string | undefined>) {
   // Every preview gets a new URL, so it cannot be configured ahead of time.
   // Production still requires an explicit canonical origin, checked below.
   const [previewOrigin] = previewOrigins(values);
-  const result = serverEnvSchema.safeParse(
-    previewOrigin && !values.BETTER_AUTH_URL
-      ? { ...values, BETTER_AUTH_URL: previewOrigin }
-      : values,
-  );
+  const result = serverEnvSchema.safeParse({
+    ...values,
+    BETTER_AUTH_URL: values.BETTER_AUTH_URL || previewOrigin,
+    // An empty line in an env file means "not configured", not an invalid URL.
+    SMTP_URL: values.SMTP_URL || undefined,
+    EMAIL_FROM: values.EMAIL_FROM || undefined,
+  });
   if (!result.success) {
     const names = result.error.issues.map((issue) => issue.path.join('.')).join(', ');
     throw new Error(`Invalid server environment variables: ${names}`);
@@ -39,9 +45,11 @@ export function parseServerEnv(values: Record<string, string | undefined>) {
     const invalid = [
       database.hostname === 'localhost' ||
       database.hostname === '127.0.0.1' ||
-      database.searchParams.get('sslmode') !== 'require'
+      !['require', 'verify-full'].includes(database.searchParams.get('sslmode') ?? '')
         ? 'DATABASE_URL'
         : null,
+      // The example file's placeholder is long enough to pass the length check.
+      result.data.BETTER_AUTH_SECRET.startsWith('replace-with') ? 'BETTER_AUTH_SECRET' : null,
       auth.protocol !== 'https:' ||
       /^(localhost|127\.0\.0\.1)$/.test(auth.hostname) ||
       auth.pathname !== '/'
@@ -50,6 +58,8 @@ export function parseServerEnv(values: Record<string, string | undefined>) {
       !app || app.protocol !== 'https:' || app.origin !== auth.origin || app.pathname !== '/'
         ? 'NEXT_PUBLIC_APP_URL'
         : null,
+      // Accounts are verified by email, so without a provider nobody could sign up.
+      result.data.SMTP_URL ? null : 'SMTP_URL',
     ].filter(Boolean);
     if (invalid.length)
       throw new Error(`Invalid production environment variables: ${invalid.join(', ')}`);

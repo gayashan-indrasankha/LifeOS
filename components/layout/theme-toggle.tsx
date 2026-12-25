@@ -39,15 +39,10 @@ export function ThemeToggle({ savedTheme }: { savedTheme: string }) {
 
   return (
     <div className="relative">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-10 w-10"
-        type="button"
-        onClick={toggle}
-        disabled={pending}
-        aria-label="Toggle theme"
-      >
+      <Button variant="ghost" size="icon" type="button" onClick={toggle} disabled={pending}>
+        {/* The class decides which label shows, so it is right before scripts load. */}
+        <span className="sr-only dark:hidden">Switch to dark theme</span>
+        <span className="sr-only hidden dark:block">Switch to light theme</span>
         <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
         <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
       </Button>

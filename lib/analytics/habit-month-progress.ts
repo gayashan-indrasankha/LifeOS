@@ -112,6 +112,15 @@ export function weekStart(date: string, startsOn = 1): string {
   return current.toISOString().slice(0, 10);
 }
 
+/** The habit existed on this day, but its schedule then was not recorded yet. */
+export function isBeforeRecordedSchedule(habit: DatedHabit, date: string): boolean {
+  if (!habit.scheduleRevisions?.length || habitRuleOn(habit, date)) return false;
+  const firstRule = habit.scheduleRevisions.reduce((first, rule) =>
+    rule.effectiveDate < first.effectiveDate ? rule : first,
+  );
+  return inHabitRange(firstRule, date);
+}
+
 export function scheduleStats(
   habit: DatedHabit,
   days: readonly CalendarDay[],
@@ -125,14 +134,12 @@ export function scheduleStats(
   const eligible = days.filter((day) => {
     if (day.date > cutoff) return false;
     if (isFixedOccurrence(habit, day.date, day.dayOfWeek)) return true;
-    // A legacy check-in can predate the first recorded schedule revision.
-    // Credit that recorded day without assuming any missed obligations nearby.
-    if (!completedDates.has(day.date) || !habit.scheduleRevisions?.length) return false;
-    if (habitRuleOn(habit, day.date) || isFlexibleWeekly(habit.schedule)) return false;
-    const firstRule = habit.scheduleRevisions.reduce((first, rule) =>
-      rule.effectiveDate < first.effectiveDate ? rule : first,
+    // Credit a legacy check-in without assuming any missed obligations nearby.
+    return (
+      completedDates.has(day.date) &&
+      !isFlexibleWeekly(habit.schedule) &&
+      isBeforeRecordedSchedule(habit, day.date)
     );
-    return inHabitRange(firstRule, day.date);
   });
   return {
     total: eligible.length,

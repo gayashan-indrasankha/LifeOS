@@ -1,0 +1,27 @@
+name: Build and test the offline Windows installer
+description: Package the app, inspect the result, and run the packaged app twice
+runs:
+  using: composite
+  steps:
+    - name: Embedded database close and reopen
+      shell: pwsh
+      run: node tests/integration/pglite-persistence.mjs
+    - name: Embedded database access
+      shell: pwsh
+      run: node tests/integration/embedded-access.mjs
+    - name: Build the installer
+      shell: pwsh
+      run: npm run desktop:package
+    - name: Inspect the installer
+      shell: pwsh
+      run: |
+        $version = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
+        $installer = Get-Item -LiteralPath (Join-Path dist-desktop "LifeOS Setup $version.exe")
+        if ($installer.Length -lt 1MB) { throw 'The installer is unexpectedly small.' }
+        foreach ($file in 'lib/db/migrations/meta/_journal.json', '.next/standalone/server.js') {
+          if (-not (Test-Path -LiteralPath "desktop-stage/$file")) { throw "Missing from the package: $file" }
+        }
+        Write-Output "$($installer.Name): $($installer.Length) bytes"
+    - name: Run the packaged app and restart it
+      shell: pwsh
+      run: node tests/desktop/packaged-app.mjs

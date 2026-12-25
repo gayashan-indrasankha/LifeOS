@@ -46,7 +46,7 @@ export function AppHeader({ user, settings }: AppHeaderProps) {
   }
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b bg-card/80 px-4 backdrop-blur-sm md:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-card/90 px-4 backdrop-blur-sm md:px-6 lg:h-16 lg:px-8">
       <div className="min-w-0">
         <Link href="/dashboard" className="inline-flex items-center lg:hidden">
           <BrandLogo className="h-10 w-40" />
@@ -64,7 +64,7 @@ export function AppHeader({ user, settings }: AppHeaderProps) {
             <Button
               variant="ghost"
               size="sm"
-              className="min-h-11 min-w-11 gap-2 lg:min-h-10 lg:min-w-0"
+              className="min-w-11 gap-2 px-1.5 lg:px-2"
               aria-label={`Account menu for ${user.name ?? user.email}`}
             >
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-semibold uppercase text-primary-foreground lg:h-7 lg:w-7">

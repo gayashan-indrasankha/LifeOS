@@ -1,11 +1,13 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatInTimeZone } from 'date-fns-tz';
 import {
   deleteInterviewPracticeAction,
   updateInterviewPracticeAction,
-} from '@/lib/actions/evidence-actions';
+} from '@/lib/actions/practice-actions';
+import { DeleteButton } from '@/components/shared/delete-button';
+import { formatDate } from '@/components/shared/format-day';
 import { ActionForm } from './action-form';
 import { EditPracticeButton } from './edit-practice-button';
 
@@ -25,7 +27,7 @@ const types: Record<string, string> = {
   coding: 'Coding',
   explanation: 'Project explanation',
 };
-const field = 'mt-1.5 min-h-10 w-full rounded-lg border bg-background px-3 text-sm font-normal';
+const field = 'field mt-1.5';
 const label = 'block text-sm font-semibold text-foreground';
 
 export function InterviewPracticeCard({
@@ -41,7 +43,6 @@ export function InterviewPracticeCard({
 }) {
   const [localToday, setLocalToday] = useState(today);
   const [editing, setEditing] = useState(false);
-  const [deleteState, deleteAction, deleting] = useActionState(deleteInterviewPracticeAction, {});
 
   useEffect(() => {
     const mountedAt = Date.now();
@@ -63,43 +64,27 @@ export function InterviewPracticeCard({
     formatInTimeZone(new Date(practice.createdAt), timezone, 'yyyy-MM-dd') === localToday;
 
   return (
-    <article className="rounded-xl border bg-background p-4 text-sm">
+    <article className="rounded-xl border bg-card p-4 text-sm">
       <p className="text-xs font-medium text-muted-foreground">
-        {practice.date} · {practice.roleTrack}
+        {formatDate(practice.date)} · {practice.roleTrack}
       </p>
-      <h3 className="mt-1 font-semibold">{practice.topic}</h3>
+      <h2 className="mt-1 font-semibold">{practice.topic}</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         {types[practice.type] ?? practice.type.replaceAll('_', ' ')} ·{' '}
         {practice.durationMinutes == null ? 'Time not recorded' : `${practice.durationMinutes} min`}
       </p>
       {canChange && (
-        <div className="mt-3 flex items-start justify-between gap-3 border-t pt-3">
+        <div className="-mb-2 mt-3 flex items-center justify-between gap-3 border-t pt-2">
           <EditPracticeButton expanded={editing} onClick={() => setEditing((open) => !open)} />
-          <form action={deleteAction} className="flex flex-col items-end gap-2">
-            <input type="hidden" name="id" value={practice.id} />
-            <button
-              type="submit"
-              disabled={deleting}
-              aria-label={`Delete ${practice.topic}`}
-              title={`Delete ${practice.topic}`}
-              className="inline-flex size-9 items-center justify-center rounded-lg text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-destructive disabled:opacity-50"
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5">
-                <path
-                  d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6m4-6v6"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-            {deleteState.error && (
-              <p role="alert" className="max-w-56 text-right text-xs text-destructive">
-                {deleteState.error}
-              </p>
-            )}
-          </form>
+          <DeleteButton
+            id={practice.id}
+            label={`Delete ${practice.topic}`}
+            title="Delete this practice?"
+            description={`This removes “${practice.topic}” from your practice log. You cannot undo this.`}
+            confirmLabel="Delete practice"
+            success="Practice deleted"
+            action={deleteInterviewPracticeAction}
+          />
         </div>
       )}
       {canChange && editing && (

@@ -1,6 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const port = process.env.HABITFLOW_E2E_ISOLATED ? 3100 : 3000;
+// The specs create accounts and data, so they only run against a throwaway database.
+if (!process.env.LIFEOS_E2E_ISOLATED) {
+  throw new Error(
+    'Run the browser tests with "npm run test:e2e", which creates a temporary database for them.',
+  );
+}
+
+const port = 3100;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -9,10 +16,12 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI || process.env.HABITFLOW_E2E_ISOLATED ? 1 : undefined,
+  workers: 1,
   reporter: process.env.CI ? [['line'], ['html', { open: 'never' }]] : 'line',
   use: {
     baseURL: `http://localhost:${port}`,
+    // New accounts take the browser's time zone, and the specs run on a fixed clock.
+    timezoneId: 'Asia/Colombo',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
@@ -21,13 +30,13 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
-        channel: process.env.HABITFLOW_E2E_BROWSER_CHANNEL === 'chrome' ? 'chrome' : undefined,
+        channel: process.env.LIFEOS_E2E_BROWSER_CHANNEL === 'chrome' ? 'chrome' : undefined,
       },
     },
   ],
   webServer: {
-    command: process.env.HABITFLOW_E2E_ISOLATED ? `npm run dev -- --port ${port}` : 'npm run dev',
+    command: `npm run dev -- --port ${port}`,
     url: `http://localhost:${port}`,
-    reuseExistingServer: !process.env.CI && !process.env.HABITFLOW_E2E_ISOLATED,
+    reuseExistingServer: false,
   },
 });

@@ -1,7 +1,7 @@
-import { addInterviewPracticeAction } from '@/lib/actions/evidence-actions';
+import { addInterviewPracticeAction } from '@/lib/actions/practice-actions';
 import { ActionForm } from './action-form';
 
-const field = 'mt-1.5 min-h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal';
+const field = 'field mt-1.5';
 const label = 'block text-sm font-semibold text-foreground';
 
 export function InterviewPracticeForm({ today }: { today: string }) {
@@ -11,7 +11,7 @@ export function InterviewPracticeForm({ today }: { today: string }) {
       submitLabel="Save practice"
       showSuccess={false}
       successConfirmation="Practice recorded"
-      className="mt-4 grid max-w-3xl gap-x-4 gap-y-5 sm:grid-cols-2"
+      className="grid gap-4 sm:grid-cols-2"
     >
       <label className={label}>
         Date

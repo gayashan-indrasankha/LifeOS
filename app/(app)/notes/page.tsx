@@ -4,10 +4,11 @@ import { getJournalPage, getJournalYears, getNoteByUserAndDate } from '@/lib/dal
 import { format } from 'date-fns';
 import { getUserSettings } from '@/lib/dal/user-settings';
 import { getTodayInTimezone, toDateString } from '@/lib/utils/date';
-import { ArrowUpRight, NotebookPen } from 'lucide-react';
+import { PageHeader } from '@/components/shared/page-header';
+import { Pagination } from '@/components/shared/pagination';
 import { PastJournalEntry } from '@/components/notes/past-journal-entry';
 
-export const metadata = { title: 'Journal | LifeOS' };
+export const metadata = { title: 'Journal' };
 
 export default async function NotesPage({
   searchParams,
@@ -37,35 +38,21 @@ export default async function NotesPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Journal</h1>
-        <p className="text-sm text-muted-foreground">
-          Your private space to look back on each day.
-        </p>
-      </div>
+      <PageHeader title="Journal" description="A short, private record of your days." />
 
-      <section
-        aria-labelledby="today-note-title"
-        className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6"
-      >
+      <section aria-labelledby="today-note-title" className="rounded-2xl border bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <NotebookPen aria-hidden="true" className="h-5 w-5" />
-            </span>
-            <div>
-              <h2 id="today-note-title" className="font-semibold">
-                Today’s entry
-              </h2>
-              <p className="text-sm text-muted-foreground">{format(today, 'MMMM d, yyyy')}</p>
-            </div>
+          <div>
+            <h2 id="today-note-title" className="font-semibold">
+              Today’s entry
+            </h2>
+            <p className="text-sm text-muted-foreground">{format(today, 'MMMM d, yyyy')}</p>
           </div>
           <Link
             href="/today?finish=1#finish-your-day"
-            className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-medium text-primary hover:bg-primary/5"
+            className="inline-flex min-h-11 sm:min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-medium text-primary hover:bg-primary/5"
           >
             {todayNote ? 'Edit today’s entry' : 'Write today’s entry'}
-            <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
           </Link>
         </div>
         {todayNote ? (
@@ -98,7 +85,7 @@ export default async function NotesPage({
             <Link
               href={archiveHref(null)}
               aria-current={selectedYear === null ? 'page' : undefined}
-              className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium ${selectedYear === null ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'}`}
+              className={`inline-flex min-h-11 shrink-0 sm:min-h-10 items-center rounded-full border px-4 text-sm font-medium ${selectedYear === null ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'}`}
             >
               All years
             </Link>
@@ -107,7 +94,7 @@ export default async function NotesPage({
                 key={year}
                 href={archiveHref(year)}
                 aria-current={selectedYear === year ? 'page' : undefined}
-                className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium ${selectedYear === year ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'}`}
+                className={`inline-flex min-h-11 shrink-0 sm:min-h-10 items-center rounded-full border px-4 text-sm font-medium ${selectedYear === year ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'}`}
               >
                 {year}
               </Link>
@@ -131,36 +118,12 @@ export default async function NotesPage({
             Your earlier journal entries will appear here as you keep writing.
           </p>
         )}
-        {archive.pages > 1 && (
-          <nav
-            aria-label="Journal history pages"
-            className="flex items-center justify-between gap-3 pt-2"
-          >
-            {archive.page > 1 ? (
-              <Link
-                href={archiveHref(selectedYear, archive.page - 1)}
-                className="inline-flex min-h-10 items-center rounded-lg border bg-card px-4 text-sm font-medium hover:bg-muted"
-              >
-                Previous
-              </Link>
-            ) : (
-              <span />
-            )}
-            <span className="text-sm text-muted-foreground">
-              Page {archive.page} of {archive.pages}
-            </span>
-            {archive.page < archive.pages ? (
-              <Link
-                href={archiveHref(selectedYear, archive.page + 1)}
-                className="inline-flex min-h-10 items-center rounded-lg border bg-card px-4 text-sm font-medium hover:bg-muted"
-              >
-                Next
-              </Link>
-            ) : (
-              <span />
-            )}
-          </nav>
-        )}
+        <Pagination
+          label="Journal history pages"
+          page={archive.page}
+          pages={archive.pages}
+          href={(page) => archiveHref(selectedYear, page)}
+        />
       </section>
     </div>
   );

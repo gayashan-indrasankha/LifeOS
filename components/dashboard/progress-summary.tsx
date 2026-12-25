@@ -1,5 +1,3 @@
-import { Flame, Trophy, Activity } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
 import type { CompletionStats } from '@/types';
 
 interface ProgressSummaryProps {
@@ -7,7 +5,6 @@ interface ProgressSummaryProps {
   currentStreak: number;
   bestStreak: number;
   habitCount: number;
-  streakCutoff: string;
 }
 
 export function ProgressSummary({
@@ -15,61 +12,42 @@ export function ProgressSummary({
   currentStreak,
   bestStreak,
   habitCount,
-  streakCutoff,
 }: ProgressSummaryProps) {
+  const figures = [
+    { label: 'Streak', value: `${currentStreak} ${currentStreak === 1 ? 'day' : 'days'}` },
+    { label: 'Best', value: `${bestStreak} ${bestStreak === 1 ? 'day' : 'days'}` },
+    { label: 'Habits', value: habitCount },
+  ];
   return (
-    <Card className="analytics-card h-full">
-      <div className="analytics-band text-center text-xs font-extrabold uppercase tracking-wide">
-        Scheduled habit check-ins
-      </div>
-      <CardContent className="p-5 text-center">
-        <p className="text-4xl font-extrabold tracking-tight text-primary">
+    <div className="flex flex-1 flex-col justify-between gap-6">
+      <div>
+        <p className="text-4xl font-bold tracking-tight tabular-nums">
           {stats.total ? `${stats.rate}%` : '—'}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           {stats.total
-            ? `${stats.completed} of ${stats.total} planned check-ins completed this month`
-            : 'No scheduled check-ins yet'}
+            ? `${stats.completed} of ${stats.total} planned check-ins done`
+            : 'No planned check-ins yet'}
         </p>
         <div
           role="progressbar"
-          aria-label="Scheduled habit check-ins"
+          aria-label="Planned check-ins done"
           aria-valuenow={stats.rate}
           aria-valuemin={0}
           aria-valuemax={100}
-          className="mt-4 h-2 overflow-hidden rounded-full bg-[#dce5fa] dark:bg-muted"
+          className="mt-4 h-2 overflow-hidden rounded-full bg-track"
         >
-          <div
-            className="h-full rounded-full bg-primary transition-[width]"
-            style={{ width: `${stats.rate}%` }}
-          />
+          <div className="h-full rounded-full bg-primary" style={{ width: `${stats.rate}%` }} />
         </div>
-        <div className="mt-5 grid grid-cols-3 gap-2 border-t pt-4 text-left">
-          <div>
-            <Flame className="mb-1 h-4 w-4 text-primary" aria-hidden="true" />
-            <strong className="block text-sm">{currentStreak}</strong>
-            <span className="android-progress-stat-label text-xs text-muted-foreground sm:text-[10px]">
-              Current activity streak
-            </span>
+      </div>
+      <dl className="grid grid-cols-3 gap-3 border-t pt-4">
+        {figures.map((figure) => (
+          <div key={figure.label}>
+            <dt className="text-xs text-muted-foreground">{figure.label}</dt>
+            <dd className="mt-0.5 font-semibold tabular-nums">{figure.value}</dd>
           </div>
-          <div>
-            <Trophy className="mb-1 h-4 w-4 text-primary" aria-hidden="true" />
-            <strong className="block text-sm">{bestStreak}</strong>
-            <span className="android-progress-stat-label text-xs text-muted-foreground sm:text-[10px]">
-              Best activity streak
-            </span>
-          </div>
-          <div>
-            <Activity className="mb-1 h-4 w-4 text-primary" aria-hidden="true" />
-            <strong className="block text-sm">{habitCount}</strong>
-            <span className="text-xs text-muted-foreground sm:text-[10px]">Active habits</span>
-          </div>
-        </div>
-        <p className="mt-3 text-left text-xs text-muted-foreground sm:text-[10px]">
-          Any eligible completion on consecutive days through {streakCutoff}. Flexible weekly quotas
-          are shown per week.
-        </p>
-      </CardContent>
-    </Card>
+        ))}
+      </dl>
+    </div>
   );
 }

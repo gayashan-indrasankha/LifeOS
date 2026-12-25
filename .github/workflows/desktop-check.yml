@@ -17,56 +17,23 @@ concurrency:
 jobs:
   installer:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     env:
+      # The build only needs well-formed values. The packaged app sets its own.
       DATABASE_URL: postgresql://127.0.0.1:1/ci-build-placeholder
       BETTER_AUTH_SECRET: ci-only-build-secret-never-used-outside-tests
       BETTER_AUTH_URL: http://localhost:3000
       NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
-      - name: Fresh embedded database
-        run: node scripts/check-embedded-migrations.mjs
-      - name: Existing-data embedded upgrades
-        run: node tests/integration/release-upgrade.mjs pglite
-      - name: Embedded database close and reopen
-        run: node tests/integration/pglite-persistence.mjs
-      - name: Standalone desktop server and authenticated routes
-        run: npm run build && npm run desktop:smoke
-      - name: Build Windows installer
-        run: npm run desktop:package
-      - name: Inspect installer bundle
-        shell: pwsh
-        run: |
-          $version = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
-          $installerPath = Join-Path dist-desktop "LifeOS Setup $version.exe"
-          if (-not (Test-Path -LiteralPath $installerPath -PathType Leaf)) { throw "Installer missing: $installerPath" }
-          $installer = Get-Item -LiteralPath $installerPath
-          if ($installer.Length -lt 1MB) { throw 'Installer unexpectedly small' }
-          if (-not (Test-Path -LiteralPath desktop-stage/lib/db/migrations/meta/_journal.json)) { throw 'Migration journal missing from staged bundle' }
-          if (-not (Test-Path -LiteralPath desktop-stage/.next/standalone/server.js)) { throw 'Standalone server missing from staged bundle' }
-          Write-Output "Installer: $($installer.Name), $($installer.Length) bytes"
-      - name: Packaged Electron UI and restart persistence
-        shell: pwsh
-        run: node tests/desktop/portable.mjs
-      - name: Prepare cloud-connected installer
-        shell: pwsh
-        env:
-          LIFEOS_CLOUD_URL: https://lifeos-gayashan-2026.vercel.app
-        run: npm run desktop:prepare
-      - name: Build cloud-connected installer
-        run: npx electron-builder --win nsis --publish never
-      - name: Upload Windows installer
-        uses: actions/upload-artifact@v4
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/windows-installer
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: LifeOS-Windows-Installer
           path: dist-desktop/LifeOS Setup *.exe
           if-no-files-found: error
+          retention-days: 7

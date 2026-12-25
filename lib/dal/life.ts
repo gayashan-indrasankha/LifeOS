@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, getTableColumns, gte, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, gte, lte, notInArray, or, sql } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import {
   dayPlans,
@@ -24,17 +24,36 @@ export const getGoals = (userId: string) =>
     .orderBy(asc(goals.priority), asc(goals.createdAt));
 export const getProjects = (userId: string) =>
   db.select().from(projects).where(eq(projects.userId, userId)).orderBy(asc(projects.createdAt));
-export const getTasks = (userId: string, options: { includeChecklists?: boolean } = {}) =>
+export interface TaskQuery {
+  includeChecklists?: boolean;
+  includeDetails?: boolean;
+  /** Leave out tasks that were finished or cancelled before this calendar day. */
+  finishedSince?: string;
+}
+
+export const getTasks = (userId: string, options: TaskQuery = {}) =>
   db
     .select({
       ...getTableColumns(tasks),
       checklist: options.includeChecklists === false ? sql<string | null>`null` : tasks.checklist,
+      details: options.includeDetails === false ? sql<string | null>`null` : tasks.details,
     })
     .from(tasks)
-    .where(eq(tasks.userId, userId))
+    .where(
+      and(
+        eq(tasks.userId, userId),
+        options.finishedSince
+          ? or(
+              notInArray(tasks.status, ['done', 'cancelled']),
+              // One extra day covers users whose calendar day starts before UTC's.
+              sql`coalesce(${tasks.completedAt}, ${tasks.updatedAt}) >= ${options.finishedSince}::date - 1`,
+            )
+          : undefined,
+      ),
+    )
     .orderBy(asc(tasks.status), asc(tasks.sortOrder), asc(tasks.createdAt));
-export const getTaskCompletionKeys = async (userId: string, start: string, end: string) => {
-  const rows = await db
+export const getTaskCompletions = (userId: string, start: string, end: string) =>
+  db
     .select({ taskId: taskCompletions.taskId, date: taskCompletions.date })
     .from(taskCompletions)
     .where(
@@ -44,8 +63,8 @@ export const getTaskCompletionKeys = async (userId: string, start: string, end: 
         lte(taskCompletions.date, end),
       ),
     );
-  return new Set(rows.map((row) => `${row.taskId}:${row.date}`));
-};
+export const getTaskCompletionKeys = async (userId: string, start: string, end: string) =>
+  new Set((await getTaskCompletions(userId, start, end)).map((row) => `${row.taskId}:${row.date}`));
 export const getTaskChecklistDoneByDate = async (userId: string, start: string, end: string) => {
   const rows = await db
     .select({

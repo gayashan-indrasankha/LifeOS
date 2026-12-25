@@ -36,12 +36,12 @@ const yesterday = dayBefore.toISOString().slice(0, 10);
 const env = {
   ...process.env,
   DATABASE_URL: database.url,
-  HABITFLOW_EMBEDDED_DB: '1',
+  LIFEOS_EMBEDDED_DB: '1',
   BETTER_AUTH_URL: origin,
   NEXT_PUBLIC_APP_URL: origin,
   BETTER_AUTH_SECRET: 'isolated-performance-benchmark-secret-123456789',
 };
-delete env.HABITFLOW_E2E_ISOLATED;
+delete env.LIFEOS_E2E_ISOLATED;
 env.PORT = String(port);
 env.HOSTNAME = '127.0.0.1';
 const standalone = path.join(root, '.next', 'standalone');
@@ -87,7 +87,7 @@ try {
     await delay(250);
   }
   browser = await chromium.launch({
-    channel: process.env.HABITFLOW_E2E_BROWSER_CHANNEL || 'chrome',
+    channel: process.env.LIFEOS_E2E_BROWSER_CHANNEL || 'chrome',
   });
   const anonymous = await browser.newContext();
   try {
@@ -198,9 +198,12 @@ try {
       for (const [name, heading] of [
         ['Today', 'Today'],
         ['Week', 'Your week'],
-        ['Home', 'LifeOS'],
+        ['Dashboard', 'Dashboard'],
       ]) {
         const start = performance.now();
+        // On phones the bottom bar keeps the less used pages behind More.
+        if (mobile && name === 'Dashboard')
+          await nav.getByRole('button', { name: 'More', exact: true }).click();
         await nav.getByRole('link', { name, exact: true }).click();
         await page.getByRole('heading', { name: heading, exact: true }).first().waitFor();
         client.navigation[name] = Math.round(performance.now() - start);

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 import { ActionForm } from '@/components/life/action-form';
-import { toggleTaskChecklistItemAction } from '@/lib/actions/life-actions';
+import { toggleTaskChecklistItemAction } from '@/lib/actions/task-actions';
 import {
   checklistActiveOn,
   readChecklist,
@@ -133,14 +133,14 @@ export function TaskChecklist({
   }
   return (
     <details
-      className="group mt-4 rounded-xl border bg-background p-3"
+      className="group mt-2 rounded-xl border bg-background p-3"
       onToggle={(event) => {
         if (event.target === event.currentTarget && event.currentTarget.open) setMounted(true);
       }}
     >
       <summary className="cursor-pointer list-none rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-2 text-sm font-semibold">
-          <span className="flex-1">{resetDaily ? 'Daily checklist' : 'Preparation progress'}</span>
+          <span className="flex-1">{resetDaily ? 'Daily checklist' : 'Checklist'}</span>
           <span className="shrink-0 whitespace-nowrap tabular-nums">
             {done}/{items.length}
             <span className="ml-1 text-xs text-muted-foreground">({percentage}%)</span>
@@ -157,7 +157,7 @@ export function TaskChecklist({
           aria-valuemax={items.length}
           aria-valuenow={done}
           aria-valuetext={`${percentage}% complete`}
-          className="mt-2 block h-2 overflow-hidden rounded-full bg-muted"
+          className="mt-2 block h-2 overflow-hidden rounded-full bg-track"
         >
           <span
             className="block h-full rounded-full bg-primary"

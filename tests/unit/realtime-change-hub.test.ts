@@ -1,6 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { createChangeHub, type ListenerFactory } from '@/lib/realtime/change-hub';
+import {
+  createChangeHub,
+  MAX_STREAMS_PER_USER,
+  TooManyStreamsError,
+  type ListenerFactory,
+} from '@/lib/realtime/change-hub';
 
 function fakeListener() {
   const state = {
@@ -48,6 +53,20 @@ describe('realtime change hub', () => {
 
     state.reconnect();
     expect(bob.resync).toHaveBeenCalled();
+  });
+
+  it('limits the open streams of one account without affecting others', async () => {
+    const { factory } = fakeListener();
+    const hub = createChangeHub(factory);
+    const open = [];
+    for (let index = 0; index < MAX_STREAMS_PER_USER; index++)
+      open.push(await hub.subscribe('alice', handlers()));
+    await expect(hub.subscribe('alice', handlers())).rejects.toBeInstanceOf(TooManyStreamsError);
+    await hub.subscribe('bob', handlers());
+    expect(hub.subscriberCount()).toBe(MAX_STREAMS_PER_USER + 1);
+    open[0]();
+    await hub.subscribe('alice', handlers());
+    expect(hub.subscriberCount()).toBe(MAX_STREAMS_PER_USER + 1);
   });
 
   it('closes the connection after the last stream leaves and reopens on demand', async () => {

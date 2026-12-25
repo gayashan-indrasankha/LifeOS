@@ -1,8 +1,11 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth/session';
 import { UserSettingsSchema } from '@/lib/validations/settings';
-import { getUserSettings, upsertUserSettings } from '@/lib/dal/user-settings';
+import { saveTheme, upsertUserSettings } from '@/lib/dal/user-settings';
+import { runAction } from './run-action';
 
 export type SettingsActionState = {
   error?: string;
@@ -14,39 +17,31 @@ export async function updateSettingsAction(
   _prevState: SettingsActionState,
   formData: FormData,
 ): Promise<SettingsActionState> {
-  const user = await getCurrentUser();
-  if (!user) return { error: 'Unauthorized' };
-  const userId = user.id;
+  return runAction<SettingsActionState>('updateSettings', async () => {
+    const user = await getCurrentUser();
+    if (!user) return { error: 'Unauthorized' };
 
-  const raw = {
-    timezone: formData.get('timezone'),
-    weekStartsOn: Number(formData.get('weekStartsOn')),
-    theme: formData.get('theme'),
-  };
+    const parsed = UserSettingsSchema.safeParse({
+      timezone: formData.get('timezone'),
+      // Number(null) is 0, which would silently mean Sunday.
+      weekStartsOn: Number(formData.get('weekStartsOn') ?? NaN),
+      theme: formData.get('theme'),
+    });
+    if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
 
-  const parsed = UserSettingsSchema.safeParse(raw);
-  if (!parsed.success) {
-    const fieldErrors: Record<string, string[]> = {};
-    for (const [key, messages] of Object.entries(parsed.error.flatten().fieldErrors)) {
-      fieldErrors[key] = messages ?? [];
-    }
-    return { fieldErrors };
-  }
-
-  await upsertUserSettings(userId, parsed.data);
-  return { success: true };
+    await upsertUserSettings(user.id, parsed.data);
+    // The timezone and week start decide what every page shows as "today".
+    revalidatePath('/', 'layout');
+    return { success: true };
+  });
 }
 
 export async function updateThemePreferenceAction(theme: string): Promise<SettingsActionState> {
-  const user = await getCurrentUser();
-  if (!user) return { error: 'Unauthorized' };
-  if (theme !== 'light' && theme !== 'dark') return { error: 'Invalid theme.' };
-
-  const current = await getUserSettings(user.id);
-  await upsertUserSettings(user.id, {
-    timezone: current.timezone,
-    weekStartsOn: current.weekStartsOn,
-    theme,
+  return runAction<SettingsActionState>('updateTheme', async () => {
+    const user = await getCurrentUser();
+    if (!user) return { error: 'Unauthorized' };
+    if (theme !== 'light' && theme !== 'dark') return { error: 'Invalid theme.' };
+    await saveTheme(user.id, theme);
+    return { success: true };
   });
-  return { success: true };
 }

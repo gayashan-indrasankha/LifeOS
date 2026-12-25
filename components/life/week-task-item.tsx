@@ -1,133 +1,120 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { CalendarDays, CheckCircle2, ChevronDown, Circle } from 'lucide-react';
+import { CalendarDays, Check, Minus } from 'lucide-react';
 import { ActionForm } from '@/components/life/action-form';
-import { toggleTaskOccurrenceAction, updateTaskAction } from '@/lib/actions/life-actions';
 import { TaskChecklist } from '@/components/life/task-checklist';
+import { TaskToggle } from '@/components/life/task-toggle';
+import { updateTaskAction } from '@/lib/actions/task-actions';
+import { isEditableDate } from '@/lib/utils/editable-date';
 
+export type DayTask = {
+  id: string;
+  title: string;
+  area: string;
+  status: string;
+  recurrence: string;
+  checklist: string | null;
+  checklistResetDaily: boolean;
+  scheduledDate: string | null;
+  dueDate: string | null;
+  carriedOver: boolean;
+};
+
+/** One task on one day, as listed in Today and Week. */
 export function WeekTaskItem({
   task,
   date,
-  weekStart,
-  weekEnd,
   today,
   dailyDoneIds,
 }: {
-  task: {
-    id: string;
-    title: string;
-    area: string;
-    status: string;
-    recurrence: string;
-    checklist: string | null;
-    checklistResetDaily: boolean;
-    scheduledDate: string | null;
-    dueDate: string | null;
-  };
+  task: DayTask;
   date: string;
-  weekStart: string;
-  weekEnd?: string;
   today: string;
   dailyDoneIds: string[];
 }) {
   const [editingDay, setEditingDay] = useState(false);
   const editorId = useId();
   const done = task.status === 'done';
-  const recurring = task.recurrence && task.recurrence !== 'once';
+  const repeats = task.recurrence !== 'once';
+  const locked = repeats && !isEditableDate(date, today);
 
   return (
-    <li
-      className={`overflow-hidden rounded-xl border transition-colors ${done ? 'bg-muted/25' : 'bg-background hover:border-primary/25'}`}
-    >
-      <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4">
-        <div className="flex min-w-0 items-start gap-3">
-          {done ? (
-            <CheckCircle2 aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
-          ) : (
-            <Circle
-              aria-hidden="true"
-              className="mt-0.5 size-5 shrink-0 text-muted-foreground/50"
-            />
-          )}
-          <div className="min-w-0">
-            <p
-              className={`break-words text-sm font-semibold leading-snug ${done ? 'text-muted-foreground' : 'text-foreground'}`}
-            >
-              {task.title}
-            </p>
-            {(task.area !== 'Personal Development' || done) && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                {task.area !== 'Personal Development' ? task.area : ''}
-                {done ? `${task.area !== 'Personal Development' ? ' · ' : ''}Done` : ''}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center justify-end gap-2 self-end sm:self-auto">
-          {!recurring && (
-            <button
-              type="button"
-              aria-expanded={editingDay}
-              aria-controls={editorId}
-              onClick={() => setEditingDay((current) => !current)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <CalendarDays aria-hidden="true" className="size-4" />
-              Change day
-              <ChevronDown
-                aria-hidden="true"
-                className={`size-4 transition-transform ${editingDay ? 'rotate-180' : ''}`}
-              />
-            </button>
-          )}
-          <ActionForm
-            action={recurring ? toggleTaskOccurrenceAction : updateTaskAction}
-            submitLabel={done ? 'Reopen' : 'Mark done'}
-            buttonVariant="secondary"
-            showSuccess={false}
-            className="[&>button]:min-h-10"
-          >
-            <input type="hidden" name="id" value={task.id} />
-            {recurring ? (
-              <>
-                <input type="hidden" name="date" value={date} />
-                <input type="hidden" name="completed" value={done ? 'no' : 'yes'} />
-              </>
+    <li className="px-4 py-2 sm:px-5">
+      <div className="flex min-h-11 items-center gap-3">
+        {locked ? (
+          <span className="grid size-5 shrink-0 place-items-center text-muted-foreground">
+            {done ? (
+              <Check aria-label="Done" className="size-4 text-primary" />
             ) : (
-              <input type="hidden" name="status" value={done ? 'todo' : 'done'} />
+              <Minus aria-label={date < today ? 'Not done' : 'Not due yet'} className="size-4" />
             )}
-          </ActionForm>
+          </span>
+        ) : (
+          <TaskToggle
+            id={task.id}
+            title={task.title}
+            done={done}
+            date={repeats ? date : undefined}
+          />
+        )}
+        <div className="min-w-0 flex-1">
+          <p
+            className={`break-words text-sm font-medium leading-snug ${done ? 'text-muted-foreground line-through' : ''}`}
+          >
+            {task.title}
+          </p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+            <span>{task.area}</span>
+            {repeats && <span>{task.recurrence === 'daily' ? 'Every day' : 'Repeats weekly'}</span>}
+            {task.carriedOver && (
+              <span className="rounded-full bg-warning/10 px-2 py-0.5 font-medium text-warning">
+                Carried over
+              </span>
+            )}
+          </p>
         </div>
+        {!repeats && !done && (
+          <button
+            type="button"
+            aria-label={`Change day for ${task.title}`}
+            aria-expanded={editingDay}
+            aria-controls={editorId}
+            onClick={() => setEditingDay((current) => !current)}
+            className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground sm:min-h-9"
+          >
+            <CalendarDays aria-hidden="true" className="size-4" />
+            <span className="hidden sm:inline">Change day</span>
+          </button>
+        )}
       </div>
-      {task.checklist && (
-        <div className="border-t px-3 pb-3 sm:px-4">
-          <TaskChecklist task={task} today={today} date={date} dailyDoneIds={dailyDoneIds} />
-        </div>
-      )}
-      {!recurring && editingDay && (
-        <div id={editorId} className="border-t bg-muted/20 px-3 py-3 sm:px-4">
+      {editingDay && !repeats && !done && (
+        <div id={editorId} className="pb-2 pl-8 pt-1">
           <ActionForm
             action={updateTaskAction}
             submitLabel="Save day"
             showSuccess={false}
-            className="flex flex-wrap items-end gap-3 [&>button]:min-h-11"
+            successToast="Task moved"
+            className="flex flex-wrap items-end gap-3"
           >
             <input type="hidden" name="id" value={task.id} />
             <input type="hidden" name="status" value={task.status} />
-            <label className="min-w-44 flex-1 text-xs font-medium sm:max-w-56">
+            <label className="min-w-40 flex-1 text-sm font-medium sm:max-w-56">
               New day
               <input
                 type="date"
                 name="scheduledDate"
                 required
-                min={weekStart}
-                max={weekEnd}
                 defaultValue={date}
-                className="mt-1.5 min-h-11 w-full rounded-lg border bg-background px-3 text-sm outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15"
+                className="field mt-1.5"
               />
             </label>
           </ActionForm>
+        </div>
+      )}
+      {task.checklist && (
+        <div className="pb-2 pl-8">
+          <TaskChecklist task={task} today={today} date={date} dailyDoneIds={dailyDoneIds} />
         </div>
       )}
     </li>

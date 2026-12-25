@@ -56,3 +56,8 @@ next-env.d.ts
 # local tooling
 playwright-report/
 test-results/
+
+# Local AI assistant configuration
+.claude/
+CLAUDE.md
+AGENTS.md

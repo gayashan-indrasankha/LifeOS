@@ -3,15 +3,16 @@
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
-import { prevMonth, nextMonth, formatMonthLabel, currentYearMonth } from '@/lib/utils/date';
+import { prevMonth, nextMonth, formatMonthLabel } from '@/lib/utils/date';
 import { useCallback } from 'react';
 
 interface MonthNavigatorProps {
-  currentMonth: string; // YYYY-MM
-  timezone?: string;
+  /** Months are YYYY-MM. */
+  currentMonth: string;
+  todayMonth: string;
 }
 
-export function MonthNavigator({ currentMonth, timezone = 'UTC' }: MonthNavigatorProps) {
+export function MonthNavigator({ currentMonth, todayMonth }: MonthNavigatorProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -25,7 +26,6 @@ export function MonthNavigator({ currentMonth, timezone = 'UTC' }: MonthNavigato
     [router, pathname, searchParams],
   );
 
-  const todayMonth = currentYearMonth(timezone);
   const isCurrentMonth = currentMonth === todayMonth;
 
   return (
@@ -33,7 +33,7 @@ export function MonthNavigator({ currentMonth, timezone = 'UTC' }: MonthNavigato
       <Button
         variant="outline"
         size="icon"
-        className="h-11 w-11 shrink-0 sm:h-10 sm:w-10"
+        className="shrink-0"
         onClick={() => navigate(prevMonth(currentMonth))}
         aria-label="Previous month"
       >
@@ -49,7 +49,7 @@ export function MonthNavigator({ currentMonth, timezone = 'UTC' }: MonthNavigato
       <Button
         variant="outline"
         size="icon"
-        className="h-11 w-11 shrink-0 sm:h-10 sm:w-10"
+        className="shrink-0"
         onClick={() => navigate(nextMonth(currentMonth))}
         aria-label="Next month"
       >
@@ -61,7 +61,7 @@ export function MonthNavigator({ currentMonth, timezone = 'UTC' }: MonthNavigato
         size="sm"
         onClick={() => navigate(todayMonth)}
         disabled={isCurrentMonth}
-        className="min-h-11 shrink-0 gap-1 px-1.5 text-muted-foreground sm:min-h-10 sm:px-2"
+        className="shrink-0 gap-1 px-2 text-muted-foreground"
         aria-label="Current month"
       >
         <CalendarDays className="h-3.5 w-3.5" />

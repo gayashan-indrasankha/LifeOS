@@ -14,7 +14,8 @@ vi.mock('@/lib/db', () => ({
 vi.mock('@/lib/auth/session', () => ({ requireUser: async () => ({ id: 'owner' }) }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
-import { deleteTaskAction, managePriorityAction } from '@/lib/actions/life-actions';
+import { deleteTaskAction } from '@/lib/actions/task-actions';
+import { managePriorityAction } from '@/lib/actions/priority-actions';
 
 let client: PGlite;
 const occurrenceTaskId = '44444444-4444-4444-8444-444444444444';

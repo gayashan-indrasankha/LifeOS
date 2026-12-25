@@ -1,18 +1,15 @@
 import { expect, test } from '@playwright/test';
+import { registerAccount } from './support/account';
 
 test('a mistaken task can be deleted without leaving a gap in Today', async ({ page }) => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = Date.now();
   const mistaken = `Mistaken task ${tag}`;
   const keep = `Keep task ${tag}`;
 
-  await page.goto('/register');
-  await page.getByLabel('Your name').fill('Task deletion tester');
-  await page.getByLabel('Email address').fill(`delete-task-${tag}@example.test`);
-  await page.getByLabel('Password', { exact: true }).fill('Delete-task-password-42');
-  await page.getByLabel('Confirm password').fill('Delete-task-password-42');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await registerAccount(page, {
+    name: 'Task deletion tester',
+    email: `delete-task-${tag}@example.test`,
+  });
 
   await page.goto('/goals');
   await page.getByText('Add a task').click();
@@ -30,6 +27,7 @@ test('a mistaken task can be deleted without leaving a gap in Today', async ({ p
     await page.getByRole('button', { name: 'Add to Today' }).click();
     await page.getByLabel('Search tasks').fill(title);
     await page.getByRole('button', { name: 'Add to slot' }).click();
+    await expect(page.getByRole('button', { name: 'Close task search' })).toHaveCount(0);
   }
 
   await page.goto('/goals');
@@ -38,6 +36,7 @@ test('a mistaken task can be deleted without leaving a gap in Today', async ({ p
     .filter({ has: page.getByRole('heading', { name: mistaken }) })
     .first();
   await mistakenCard.getByRole('button', { name: `Delete ${mistaken}` }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete task' }).click();
   await expect(page.getByRole('heading', { name: mistaken })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: keep })).toBeVisible();
 
@@ -50,17 +49,10 @@ test('a mistaken task can be deleted without leaving a gap in Today', async ({ p
 });
 
 test('one account cannot delete another account’s task', async ({ page, browser }) => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
   const tag = Date.now();
 
   async function register(target: typeof page, label: string) {
-    await target.goto('/register');
-    await target.getByLabel('Your name').fill(label);
-    await target.getByLabel('Email address').fill(`${label}-${tag}@example.test`);
-    await target.getByLabel('Password', { exact: true }).fill('Delete-task-password-42');
-    await target.getByLabel('Confirm password').fill('Delete-task-password-42');
-    await target.getByRole('button', { name: 'Create account' }).click();
-    await expect(target).toHaveURL(/\/dashboard/);
+    await registerAccount(target, { name: label, email: `${label}-${tag}@example.test` });
   }
 
   async function addTask(target: typeof page, title: string) {
@@ -79,24 +71,20 @@ test('one account cannot delete another account’s task', async ({ page, browse
 
   await register(page, 'Owner');
   const ownerCard = await addTask(page, `Owner task ${tag}`);
-  const ownerId = await ownerCard
-    .locator('form')
-    .filter({ has: page.getByRole('button', { name: `Delete Owner task ${tag}` }) })
-    .locator('[name="id"]')
-    .inputValue();
+  await ownerCard.getByRole('button', { name: `Delete Owner task ${tag}` }).click();
+  const ownerId = await page.getByRole('alertdialog').locator('[name="id"]').inputValue();
 
   const otherContext = await browser.newContext({ baseURL: 'http://localhost:3100' });
   try {
     const other = await otherContext.newPage();
     await register(other, 'Other');
     const otherCard = await addTask(other, `Other task ${tag}`);
-    const deleteForm = otherCard
-      .locator('form')
-      .filter({ has: other.getByRole('button', { name: `Delete Other task ${tag}` }) });
+    await otherCard.getByRole('button', { name: `Delete Other task ${tag}` }).click();
+    const deleteForm = other.getByRole('alertdialog');
     await deleteForm.locator('[name="id"]').evaluate((input: HTMLInputElement, id) => {
       input.value = id;
     }, ownerId);
-    await deleteForm.getByRole('button', { name: `Delete Other task ${tag}` }).click();
+    await deleteForm.getByRole('button', { name: 'Delete task' }).click();
     await expect(deleteForm.getByRole('alert')).toContainText('Task not found');
     await page.reload();
     await expect(page.getByRole('heading', { name: `Owner task ${tag}` })).toBeVisible();

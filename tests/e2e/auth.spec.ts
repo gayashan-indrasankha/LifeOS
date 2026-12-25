@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { enterCode, fillRegistration, readCode, registerAccount } from './support/account';
 
 test('two browser sessions keep separate user identities', async ({ browser }) => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
   const first = await browser.newContext();
   const second = await browser.newContext();
   try {
@@ -14,13 +14,7 @@ test('two browser sessions keep separate user identities', async ({ browser }) =
       [firstPage, 'First Account', `first-${suffix}@example.test`],
       [secondPage, 'Second Account', `second-${suffix}@example.test`],
     ] as const) {
-      await page.goto('/register');
-      await page.getByLabel('Your name').fill(name);
-      await page.getByLabel('Email address').fill(email);
-      await page.getByLabel('Password', { exact: true }).fill(password);
-      await page.getByLabel('Confirm password').fill(password);
-      await page.getByRole('button', { name: 'Create account' }).click();
-      await expect(page).toHaveURL(/\/dashboard/);
+      await registerAccount(page, { name, email, password });
     }
 
     await firstPage.reload();
@@ -35,7 +29,6 @@ test('two browser sessions keep separate user identities', async ({ browser }) =
 });
 
 test('registration, persistent session, logout, login, and protected routes', async ({ page }) => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
   const email = `phase2-${Date.now()}@example.test`;
   const password = 'Phase2-test-password-42';
 
@@ -46,20 +39,28 @@ test('registration, persistent session, logout, login, and protected routes', as
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByText('Name must be at least 2 characters')).toBeVisible();
 
-  await page.getByLabel('Your name').fill('Phase Two Tester');
-  await page.getByLabel('Email address').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByLabel('Confirm password').fill(password);
+  await fillRegistration(page, { name: 'Phase Two Tester', email, password });
   await page.getByRole('button', { name: 'Show password' }).click();
   await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text');
   await page.getByRole('button', { name: 'Create account' }).click();
+  const code = await readCode(email, /verify/i);
+
+  // Nothing is open until the inbox is proven.
+  const visitor = await page.context().newPage();
+  await visitor.goto('/dashboard');
+  await expect(visitor).toHaveURL(/\/login/);
+  await visitor.close();
+
+  await enterCode(page, code === '000000' ? '000001' : '000000', 'Verify email');
+  await expect(page.getByText('That code is not right.')).toBeVisible();
+  await enterCode(page, code, 'Verify email');
   await expect(page).toHaveURL(/\/dashboard/);
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'LifeOS' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
   const navigation = page.getByRole('navigation', { name: 'Main navigation' });
-  await expect(navigation.getByRole('link').first()).toHaveText('Home');
-  await expect(navigation.getByRole('link', { name: 'Home' })).toHaveAttribute(
+  await expect(navigation.getByRole('link').first()).toHaveText('Dashboard');
+  await expect(navigation.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
     'aria-current',
     'page',
   );

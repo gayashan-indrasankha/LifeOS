@@ -10,6 +10,11 @@ type Listener = {
   end: () => Promise<void>;
 };
 
+/** Enough for several open tabs, without letting one account hold every connection. */
+export const MAX_STREAMS_PER_USER = 5;
+
+export class TooManyStreamsError extends Error {}
+
 export type ListenerFactory = (
   onNotify: (payload: string) => void,
   onListen: () => void,
@@ -87,6 +92,7 @@ export function createChangeHub(factory: ListenerFactory) {
     /** Resolves once listening; the returned function removes this subscriber. */
     async subscribe(userId: string, handlers: ChangeHandlers): Promise<() => void> {
       const set = subscribers.get(userId) ?? new Set();
+      if (set.size >= MAX_STREAMS_PER_USER) throw new TooManyStreamsError();
       set.add(handlers);
       subscribers.set(userId, set);
       const current = (listener ??= factory(onNotify, onListen));

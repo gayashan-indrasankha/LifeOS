@@ -42,15 +42,21 @@ describe('habit day lock', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it.each([true, false])('rejects changing yesterday when completed=%s', async (completed) => {
-    const result = await toggleEntryAction({}, entryForm('2026-10-09', completed));
+  it.each([true, false])('rejects a day before yesterday when completed=%s', async (completed) => {
+    const result = await toggleEntryAction({}, entryForm('2026-10-08', completed));
     expect(result.error).toMatch(/Past days are locked/);
     expect(mocks.upsert).not.toHaveBeenCalled();
     expect(mocks.remove).not.toHaveBeenCalled();
   });
 
-  it('still accepts changes for today', async () => {
-    const result = await toggleEntryAction({}, entryForm('2026-10-10', true));
+  it('rejects tomorrow', async () => {
+    const result = await toggleEntryAction({}, entryForm('2026-10-11', true));
+    expect(result.error).toMatch(/Future days/);
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+
+  it.each(['2026-10-09', '2026-10-10'])('accepts yesterday and today (%s)', async (date) => {
+    const result = await toggleEntryAction({}, entryForm(date, true));
     expect(result).toEqual({ success: true });
     expect(mocks.upsert).toHaveBeenCalledOnce();
   });

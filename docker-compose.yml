@@ -1,17 +1,18 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: habitflow-db
+    container_name: lifeos-db
     environment:
-      POSTGRES_USER: habitflow
-      POSTGRES_PASSWORD: habitflow
-      POSTGRES_DB: habitflow
+      POSTGRES_USER: lifeos
+      POSTGRES_PASSWORD: lifeos
+      POSTGRES_DB: lifeos
     ports:
-      - '${HABITFLOW_DB_PORT:-5433}:5432'
+      # Reachable from this computer only.
+      - '127.0.0.1:${LIFEOS_DB_PORT:-5433}:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U habitflow']
+      test: ['CMD-SHELL', 'pg_isready -U lifeos']
       interval: 5s
       timeout: 5s
       retries: 5

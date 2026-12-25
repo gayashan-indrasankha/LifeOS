@@ -1,11 +1,14 @@
 import {
+  bigint,
   boolean,
+  check,
   date,
   doublePrecision,
   foreignKey,
   index,
   integer,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -14,7 +17,8 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
+import { DEFAULT_TIMEZONE } from '../utils/timezone';
 
 // ---------------------------------------------------------------------------
 // Better Auth managed tables
@@ -25,6 +29,7 @@ export const users = pgTable('user', {
   email: text('email').notNull().unique(),
   emailVerified: boolean('email_verified').notNull().default(false),
   image: text('image'),
+  twoFactorEnabled: boolean('two_factor_enabled').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
@@ -103,6 +108,44 @@ export const verifications = pgTable(
   (table) => [index('verification_identifier_idx').on(table.identifier)],
 );
 
+export const twoFactors = pgTable(
+  'two_factor',
+  {
+    id: text('id').primaryKey(),
+    secret: text('secret').notNull(),
+    backupCodes: text('backup_codes').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    verified: boolean('verified').notNull().default(true),
+    failedVerificationCount: integer('failed_verification_count').notNull().default(0),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+  },
+  (table) => [
+    index('two_factor_user_id_idx').on(table.userId),
+    index('two_factor_secret_idx').on(table.secret),
+  ],
+);
+
+/** Better Auth's per-IP counters. Shared by every server instance, unlike its in-memory default. */
+export const rateLimits = pgTable('rate_limit', {
+  id: text('id').primaryKey(),
+  key: text('key').notNull().unique(),
+  count: integer('count').notNull(),
+  lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
+});
+
+/** Counters for limits Better Auth does not cover: per email address and per user. */
+export const requestLimits = pgTable(
+  'request_limits',
+  {
+    key: text('key').primaryKey(),
+    count: integer('count').notNull(),
+    resetsAt: timestamp('resets_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('request_limits_resets_at_idx').on(table.resetsAt)],
+);
+
 // ---------------------------------------------------------------------------
 // Application tables
 // ---------------------------------------------------------------------------
@@ -128,7 +171,6 @@ export const habits = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index('habits_user_id_idx').on(table.userId),
     index('habits_user_archived_sort_idx').on(table.userId, table.archived, table.sortOrder),
     uniqueIndex('habits_user_template_idx').on(table.userId, table.templateKey),
     unique('habits_user_id_id_unique').on(table.userId, table.id),
@@ -177,7 +219,6 @@ export const habitEntries = pgTable(
   (table) => [
     unique('habit_entries_habit_date_unique').on(table.habitId, table.date),
     index('habit_entries_user_month_idx').on(table.userId, table.date),
-    index('habit_entries_habit_date_idx').on(table.habitId, table.date),
     foreignKey({
       columns: [table.userId, table.habitId],
       foreignColumns: [habits.userId, habits.id],
@@ -198,10 +239,7 @@ export const dailyNotes = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [
-    unique('daily_notes_user_date_unique').on(table.userId, table.date),
-    index('daily_notes_user_date_idx').on(table.userId, table.date),
-  ],
+  (table) => [unique('daily_notes_user_date_unique').on(table.userId, table.date)],
 );
 
 export const mealTemplates = pgTable(
@@ -262,7 +300,7 @@ export const userSettings = pgTable('user_settings', {
   userId: text('user_id')
     .primaryKey()
     .references(() => users.id, { onDelete: 'cascade' }),
-  timezone: varchar('timezone', { length: 60 }).notNull().default('UTC'),
+  timezone: varchar('timezone', { length: 60 }).notNull().default(DEFAULT_TIMEZONE),
   weekStartsOn: smallint('week_starts_on').notNull().default(1),
   theme: varchar('theme', { length: 20 }).notNull().default('system'),
   flexibleCapacityMinutes: integer('flexible_capacity_minutes'),
@@ -350,6 +388,7 @@ export const projects = pgTable(
   },
   (t) => [
     index('projects_user_status_idx').on(t.userId, t.status),
+    index('projects_user_goal_idx').on(t.userId, t.goalId),
     unique('projects_user_id_id_unique').on(t.userId, t.id),
     uniqueIndex('projects_user_template_idx').on(t.userId, t.templateKey),
     foreignKey({
@@ -391,10 +430,12 @@ export const tasks = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    index('tasks_user_schedule_idx').on(t.userId, t.scheduledDate),
+    index('tasks_user_goal_idx').on(t.userId, t.goalId),
     index('tasks_user_project_idx').on(t.userId, t.projectId),
     uniqueIndex('tasks_user_date_priority_unique').on(t.userId, t.scheduledDate, t.dailyPriority),
     unique('tasks_user_id_id_unique').on(t.userId, t.id),
+    // An end date before the start would hide the task from every day.
+    check('tasks_dates_check', sql`${t.dueDate} >= ${t.scheduledDate}`),
     uniqueIndex('tasks_user_template_idx').on(t.userId, t.templateKey),
     foreignKey({
       columns: [t.userId, t.goalId],
@@ -420,7 +461,8 @@ export const taskCompletions = pgTable(
     completedAt: timestamp('completed_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    unique('task_completions_user_task_date_unique').on(t.userId, t.taskId, t.date),
+    primaryKey({ columns: [t.userId, t.taskId, t.date] }),
+    index('task_completions_user_date_idx').on(t.userId, t.date),
     foreignKey({
       columns: [t.userId, t.taskId],
       foreignColumns: [tasks.userId, tasks.id],
@@ -440,12 +482,7 @@ export const taskChecklistCompletions = pgTable(
     completedAt: timestamp('completed_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    unique('task_checklist_completions_user_task_item_date_unique').on(
-      t.userId,
-      t.taskId,
-      t.itemId,
-      t.date,
-    ),
+    primaryKey({ columns: [t.userId, t.taskId, t.itemId, t.date] }),
     index('task_checklist_completions_user_date_idx').on(t.userId, t.date),
     foreignKey({
       columns: [t.userId, t.taskId],
@@ -475,7 +512,6 @@ export const timeOffDays = pgTable(
   (t) => [
     unique('time_off_days_user_date_unique').on(t.userId, t.date),
     unique('time_off_days_user_id_id_unique').on(t.userId, t.id),
-    index('time_off_days_user_date_idx').on(t.userId, t.date),
   ],
 );
 
@@ -619,6 +655,7 @@ export const dayPlans = pgTable(
   },
   (t) => [
     unique('day_plans_user_date_unique').on(t.userId, t.date),
+    index('day_plans_user_habit_idx').on(t.userId, t.minimumHabitId),
     foreignKey({
       columns: [t.userId, t.minimumHabitId],
       foreignColumns: [habits.userId, habits.id],
@@ -880,6 +917,7 @@ export const interviewPractices = pgTable(
   },
   (t) => [
     index('interview_practices_user_date_idx').on(t.userId, t.date),
+    index('interview_practices_user_task_idx').on(t.userId, t.followUpTaskId),
     foreignKey({
       columns: [t.userId, t.topicId],
       foreignColumns: [interviewTopics.userId, interviewTopics.id],
@@ -936,6 +974,7 @@ export const grammarMistakes = pgTable(
   },
   (t) => [
     index('grammar_mistakes_user_review_idx').on(t.userId, t.reviewedAt),
+    index('grammar_mistakes_user_practice_idx').on(t.userId, t.practiceId),
     foreignKey({
       columns: [t.userId, t.practiceId],
       foreignColumns: [englishPractices.userId, englishPractices.id],
@@ -969,6 +1008,7 @@ export const internshipApplications = pgTable(
   (t) => [
     index('internship_applications_user_stage_idx').on(t.userId, t.stage),
     index('internship_applications_user_followup_idx').on(t.userId, t.followUpDate),
+    index('internship_applications_user_task_idx').on(t.userId, t.followUpTaskId),
     unique('internship_applications_user_id_id_unique').on(t.userId, t.id),
     foreignKey({
       columns: [t.userId, t.followUpTaskId],
@@ -992,7 +1032,11 @@ export const applicationStageHistory = pgTable(
     changedAt: timestamp('changed_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    index('application_stage_history_user_date_idx').on(t.userId, t.changedAt),
+    index('application_stage_history_user_application_idx').on(
+      t.userId,
+      t.applicationId,
+      t.changedAt,
+    ),
     foreignKey({
       columns: [t.userId, t.applicationId],
       foreignColumns: [internshipApplications.userId, internshipApplications.id],

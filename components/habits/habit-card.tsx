@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import type { SelectHabit } from '@/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,9 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal, Pencil, Archive, ArchiveRestore, Loader2, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { runAction } from '@/components/shared/run-action';
+import { toast } from '@/components/shared/toaster';
 import {
   archiveHabitAction,
   deleteHabitAction,
@@ -42,35 +45,34 @@ function scheduleLabel(schedule: string) {
 export function HabitCard({ habit, isArchived = false }: HabitCardProps) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState('');
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const menuRef = useRef<HTMLButtonElement>(null);
 
   function handleArchive() {
     setError('');
+    const change = isArchived ? unarchiveHabitAction : archiveHabitAction;
+    const undo = isArchived ? archiveHabitAction : unarchiveHabitAction;
     startTransition(async () => {
-      try {
-        const result = isArchived
-          ? await unarchiveHabitAction(habit.id)
-          : await archiveHabitAction(habit.id);
-        if (result.error) setError(result.error);
-      } catch {
-        setError('Could not change this habit. Try again.');
+      const result = await runAction(() => change(habit.id));
+      if (result.error) {
+        setError(result.error);
+        return;
       }
-    });
-  }
-
-  function handleDelete() {
-    setError('');
-    startTransition(async () => {
-      try {
-        const result = await deleteHabitAction(habit.id);
-        if (result.error) setError(result.error);
-      } catch {
-        setError('Could not delete this habit. Try again.');
-      }
+      toast({
+        title: isArchived ? 'Habit restored' : 'Habit archived',
+        action: {
+          label: 'Undo',
+          onClick: async () => {
+            const undone = await runAction(() => undo(habit.id));
+            if (undone.error) toast({ title: undone.error, tone: 'error' });
+          },
+        },
+      });
     });
   }
 
   return (
-    <Card className="rounded-2xl shadow-none transition-colors hover:border-primary/30">
+    <Card className="rounded-2xl shadow-none">
       <CardContent className="p-4 sm:p-5">
         <div className="flex items-start gap-3">
           <span
@@ -85,7 +87,9 @@ export function HabitCard({ habit, isArchived = false }: HabitCardProps) {
               {habit.category && <span>{habit.category}</span>}
               {habit.category && <span aria-hidden="true">·</span>}
               <span>{scheduleLabel(habit.schedule)}</span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="max-sm:hidden">
+                ·
+              </span>
               <span>
                 Goal: {habit.monthlyTarget} {habit.monthlyTarget === 1 ? 'day' : 'days'}/month
               </span>
@@ -98,9 +102,10 @@ export function HabitCard({ habit, isArchived = false }: HabitCardProps) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
+                ref={menuRef}
                 variant="ghost"
                 size="icon"
-                className="h-10 w-10 shrink-0 text-primary"
+                className="shrink-0 text-muted-foreground"
                 aria-label={`Actions for ${habit.name}`}
                 disabled={isPending}
               >
@@ -119,12 +124,7 @@ export function HabitCard({ habit, isArchived = false }: HabitCardProps) {
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={handleArchive}
-                className={
-                  isArchived ? 'text-emerald-600 focus:text-emerald-600' : 'text-muted-foreground'
-                }
-              >
+              <DropdownMenuItem onClick={handleArchive}>
                 {isArchived ? (
                   <>
                     <ArchiveRestore className="mr-2 h-4 w-4" />
@@ -139,7 +139,7 @@ export function HabitCard({ habit, isArchived = false }: HabitCardProps) {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onSelect={handleDelete}
+                onSelect={() => setConfirmingDelete(true)}
                 className="text-destructive focus:text-destructive"
               >
                 <Trash2 className="mr-2 h-4 w-4" />
@@ -148,6 +148,20 @@ export function HabitCard({ habit, isArchived = false }: HabitCardProps) {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+        <ConfirmDialog
+          open={confirmingDelete}
+          onOpenChange={setConfirmingDelete}
+          title="Delete this habit?"
+          description={`This removes “${habit.name}” and every check-in you recorded for it. You cannot undo this. Archive it instead to keep the history.`}
+          confirmLabel="Delete habit"
+          returnFocusTo={menuRef}
+          onConfirm={async () => {
+            const result = await deleteHabitAction(habit.id);
+            if (result.error) return { error: result.error };
+            toast({ title: 'Habit deleted' });
+            return {};
+          }}
+        />
         {error && (
           <p role="alert" className="mt-2 text-sm text-destructive">
             {error}

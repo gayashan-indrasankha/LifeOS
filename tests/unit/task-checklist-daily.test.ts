@@ -14,7 +14,7 @@ vi.mock('@/lib/db', () => ({
 vi.mock('@/lib/auth/session', () => ({ requireUser: async () => ({ id: 'owner' }) }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
-import { createTaskAction, toggleTaskChecklistItemAction } from '@/lib/actions/life-actions';
+import { createTaskAction, toggleTaskChecklistItemAction } from '@/lib/actions/task-actions';
 import { getTaskChecklistDoneByDate } from '@/lib/dal/life';
 
 let client: PGlite;
@@ -68,7 +68,7 @@ describe('daily checklist reset', () => {
   }, 120_000);
 
   afterEach(() => {
-    delete process.env.HABITFLOW_TEST_NOW;
+    delete process.env.LIFEOS_TEST_NOW;
   });
 
   afterAll(async () => {
@@ -76,7 +76,7 @@ describe('daily checklist reset', () => {
   });
 
   it('saves each day separately while leaving prior days and checklist definitions intact', async () => {
-    process.env.HABITFLOW_TEST_NOW = '2026-10-16T12:00:00Z';
+    process.env.LIFEOS_TEST_NOW = '2026-10-16T12:00:00Z';
     expect((await toggle(dailyTaskId, 'yes')).success).toBe('Checklist updated.');
     expect(
       (await getTaskChecklistDoneByDate('owner', '2026-10-16', '2026-10-16'))[
@@ -84,7 +84,7 @@ describe('daily checklist reset', () => {
       ],
     ).toEqual([itemId]);
 
-    process.env.HABITFLOW_TEST_NOW = '2026-10-17T12:00:00Z';
+    process.env.LIFEOS_TEST_NOW = '2026-10-17T12:00:00Z';
     expect(await getTaskChecklistDoneByDate('owner', '2026-10-17', '2026-10-17')).toEqual({});
     expect((await toggle(dailyTaskId, 'yes')).success).toBe('Checklist updated.');
     expect((await toggle(dailyTaskId, 'no')).success).toBe('Checklist updated.');
@@ -99,7 +99,7 @@ describe('daily checklist reset', () => {
   }, 120_000);
 
   it('keeps the existing carry-forward behavior when reset is off', async () => {
-    process.env.HABITFLOW_TEST_NOW = '2026-10-16T12:00:00Z';
+    process.env.LIFEOS_TEST_NOW = '2026-10-16T12:00:00Z';
     expect((await toggle(carryTaskId, 'yes')).success).toBe('Checklist updated.');
     const task = await client.query<{ checklist: string }>(
       'SELECT checklist FROM tasks WHERE id=$1',

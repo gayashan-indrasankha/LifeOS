@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { startEmbeddedDatabase } = require('../../desktop/runtime.cjs');
-const dir = await mkdtemp(join(tmpdir(), 'habitflow-life-os-e2e-'));
+const dir = await mkdtemp(join(tmpdir(), 'lifeos-life-os-e2e-'));
 const selectedSpecs = process.argv.slice(2);
 let database;
 try {
@@ -17,9 +17,9 @@ try {
     BETTER_AUTH_URL: 'http://localhost:3100',
     NEXT_PUBLIC_APP_URL: 'http://localhost:3100',
     BETTER_AUTH_SECRET: 'isolated-life-os-browser-test-secret-123456789',
-    HABITFLOW_E2E_ISOLATED: '1',
-    HABITFLOW_EMBEDDED_DB: '1',
-    HABITFLOW_TEST_NOW: process.env.HABITFLOW_TEST_NOW ?? '2026-10-09T06:00:00Z',
+    LIFEOS_E2E_ISOLATED: '1',
+    LIFEOS_EMBEDDED_DB: '1',
+    LIFEOS_TEST_NOW: process.env.LIFEOS_TEST_NOW ?? '2026-10-09T06:00:00Z',
   };
   const code = await new Promise((resolveCode, reject) => {
     const child = spawn(

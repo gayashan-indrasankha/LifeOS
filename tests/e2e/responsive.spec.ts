@@ -1,8 +1,5 @@
 import { expect, test } from '@playwright/test';
-
-test.beforeEach(() => {
-  test.skip(!process.env.HABITFLOW_E2E_ISOLATED, 'Requires an isolated test database.');
-});
+import { registerAccount } from './support/account';
 
 for (const width of [320, 390, 768, 1024, 1440]) {
   test(`core routes remain usable at ${width}px`, async ({ page }, testInfo) => {
@@ -11,21 +8,19 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
     await assertNoPageOverflow(page, '/register');
     const suffix = `${width}-${Date.now()}`;
-    await page.getByLabel('Your name').fill(`Responsive ${width}`);
-    await page.getByLabel('Email address').fill(`responsive-${suffix}@example.test`);
-    await page.getByLabel('Password', { exact: true }).fill('Responsive-test-password-42');
-    await page.getByLabel('Confirm password').fill('Responsive-test-password-42');
-    await page.getByRole('button', { name: 'Create account' }).click();
-    await expect(page).toHaveURL(/\/dashboard/);
+    await registerAccount(page, {
+      name: `Responsive ${width}`,
+      email: `responsive-${suffix}@example.test`,
+    });
 
     const routes = [
       ['/today', /Today|Thursday/],
       ['/week', /Your week/],
       ['/habits', /Habits/],
-      ['/dashboard', /LifeOS/],
+      ['/dashboard', /Dashboard/],
       ['/goals', /Goals & projects/],
-      ['/goals/evidence', /Evidence & career readiness/],
-      ['/review', /Notice, learn, adjust/],
+      ['/goals/evidence', /Career/],
+      ['/review', /Monthly insights/],
       ['/settings', /Settings/],
     ] as const;
     for (const [route, heading] of routes) {
@@ -38,12 +33,16 @@ for (const width of [320, 390, 768, 1024, 1440]) {
       name: width < 1024 ? 'Mobile navigation' : 'Main navigation',
     });
     if (width < 1024) {
+      await nav.getByRole('button', { name: 'More' }).click();
       await expect(nav.getByRole('link', { name: 'Settings' })).toBeInViewport();
+    } else {
+      await expect(nav.getByRole('link').first()).toHaveText('Dashboard');
     }
-    await expect(nav.getByRole('link').first()).toHaveText('Home');
-    await nav.getByRole('link', { name: 'Home' }).click();
+    await nav.getByRole('link', { name: 'Dashboard' }).click();
     await expect(page).toHaveURL(/\/dashboard/);
-    await nav.getByRole('link', { name: 'Today' }).click();
+    // Next's development badge covers this corner on phones, so use the keyboard.
+    await nav.getByRole('link', { name: 'Today' }).focus();
+    await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/today/);
     await expect(nav.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
     await nav.getByRole('link', { name: 'Week' }).focus();
@@ -51,7 +50,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     await expect(page).toHaveURL(/\/week/);
 
     await page.goto('/habits/new');
-    await expect(page.getByLabel(/Habit Name/)).toBeVisible();
+    await expect(page.getByLabel('Habit name')).toBeVisible();
     await assertNoPageOverflow(page, '/habits/new');
     if ([320, 390, 1440].includes(width)) {
       await page.screenshot({

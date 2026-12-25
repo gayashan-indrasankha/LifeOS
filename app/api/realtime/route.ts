@@ -1,14 +1,31 @@
+import { auth } from '@/lib/auth/server';
 import { getCurrentUser } from '@/lib/auth/session';
-import { changeHub } from '@/lib/realtime/change-hub';
+import { logError } from '@/lib/log';
+import { changeHub, TooManyStreamsError } from '@/lib/realtime/change-hub';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
+/** Read-only check, so an open stream never extends the session by itself. */
+async function sessionEnded(headers: Headers, userId: string) {
+  try {
+    const session = await auth.api.getSession({ headers, query: { disableRefresh: true } });
+    return session?.user.id !== userId;
+  } catch {
+    // A short database problem is not a sign-out.
+    return false;
+  }
+}
+
 export async function GET(request: Request) {
-  const user = await getCurrentUser();
+  const user = await getCurrentUser().catch((error: unknown) => {
+    logError('realtime.session_failed', error);
+    return undefined;
+  });
+  if (user === undefined) return new Response('Real-time updates unavailable', { status: 503 });
   if (!user) return new Response('Unauthorized', { status: 401 });
-  if (process.env.HABITFLOW_EMBEDDED_DB === '1') {
+  if (process.env.LIFEOS_EMBEDDED_DB === '1') {
     return new Response('Real-time cloud updates are unavailable locally.', { status: 404 });
   }
 
@@ -59,7 +76,12 @@ export async function GET(request: Request) {
       resync: () => send('event: resync\ndata: {}\n\n'),
     });
   } catch (error) {
-    console.error('Could not open real-time listener:', error);
+    if (error instanceof TooManyStreamsError)
+      return new Response('Too many open streams', {
+        status: 429,
+        headers: { 'Retry-After': '60' },
+      });
+    logError('realtime.listen_failed', error);
     return new Response('Real-time updates unavailable', { status: 503 });
   }
   // The client may have left while the shared listener was connecting.
@@ -69,7 +91,11 @@ export async function GET(request: Request) {
   }
 
   request.signal.addEventListener('abort', onAbort, { once: true });
-  timers.heartbeat = setInterval(() => send(': keep-alive\n\n'), 25_000);
+  // Signing out or losing the account must also end streams that are already open.
+  timers.heartbeat = setInterval(async () => {
+    if (await sessionEnded(request.headers, user.id)) void close();
+    else send(': keep-alive\n\n');
+  }, 25_000);
   timers.expiry = setTimeout(() => void close(), 240_000);
   send(': connected\n\n');
   // A reconnecting client may have missed changes while it had no stream.

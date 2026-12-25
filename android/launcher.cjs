@@ -30,10 +30,10 @@ async function shutdown() {
 }
 
 async function main() {
-  const dataDir = process.env.HABITFLOW_ANDROID_DATA_DIR;
+  const dataDir = process.env.LIFEOS_ANDROID_DATA_DIR;
   const port = Number(process.env.PORT);
   if (!dataDir || !path.isAbsolute(dataDir)) {
-    throw new Error('HABITFLOW_ANDROID_DATA_DIR must be an absolute path.');
+    throw new Error('LIFEOS_ANDROID_DATA_DIR must be an absolute path.');
   }
   if (!Number.isInteger(port) || port < 1024 || port > 65535) {
     throw new Error('PORT must be an unprivileged TCP port.');
@@ -56,7 +56,7 @@ async function main() {
     BETTER_AUTH_URL: origin,
     NEXT_PUBLIC_APP_URL: origin,
     BETTER_AUTH_SECRET: authSecret(dataDir),
-    HABITFLOW_EMBEDDED_DB: '1',
+    LIFEOS_EMBEDDED_DB: '1',
   });
 
   process.once('SIGTERM', () => void shutdown().finally(() => process.exit(0)));
@@ -66,9 +66,9 @@ async function main() {
 
 main().catch(async (error) => {
   try {
-    if (process.env.HABITFLOW_ANDROID_DATA_DIR) {
+    if (process.env.LIFEOS_ANDROID_DATA_DIR) {
       fs.writeFileSync(
-        path.join(process.env.HABITFLOW_ANDROID_DATA_DIR, 'startup-error.log'),
+        path.join(process.env.LIFEOS_ANDROID_DATA_DIR, 'startup-error.log'),
         error instanceof Error ? (error.stack ?? error.message) : String(error),
       );
     }

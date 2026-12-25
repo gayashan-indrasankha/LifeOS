@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { ChevronDown, UtensilsCrossed } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { saveMealActualAction, setMealStatusAction } from '@/lib/actions/nutrition-actions';
 import {
   dailyActualTotals,
@@ -121,18 +121,10 @@ export function MealChecklist({
   }
 
   return (
-    <details className="group/nutrition overflow-hidden rounded-2xl border bg-card shadow-sm">
-      <summary className="flex min-h-20 cursor-pointer list-none items-center gap-3 px-4 py-4 transition-colors hover:bg-muted/30 sm:px-5 [&::-webkit-details-marker]:hidden">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <UtensilsCrossed aria-hidden="true" className="h-5 w-5" />
-        </span>
+    <details className="group/nutrition overflow-hidden rounded-2xl border bg-card">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-muted/40 sm:px-5 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="text-lg font-bold tracking-tight">Nutrition checklist</span>
-            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-              Optional
-            </span>
-          </span>
+          <span className="block text-base font-semibold">Meal checklist</span>
           <span className="mt-0.5 block text-sm text-muted-foreground">
             {meals.length} {meals.length === 1 ? 'meal' : 'meals'} · {mealsWithAmounts} with amounts
             logged
@@ -140,7 +132,7 @@ export function MealChecklist({
         </span>
         <ChevronDown
           aria-hidden="true"
-          className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open/nutrition:rotate-180"
+          className="size-4 shrink-0 text-muted-foreground transition-transform group-open/nutrition:rotate-180"
         />
       </summary>
 
@@ -153,13 +145,7 @@ export function MealChecklist({
           >
             <h3 className="font-semibold">Daily nutrition totals</h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              <span className="android-standard-copy">
-                Actual amounts are added only when you enter them. Plans use active meals with
-                values.
-              </span>
-              <span className="android-mobile-copy">
-                Totals include only the amounts you log, with planned values shown for reference.
-              </span>
+              Totals include only the amounts you log, with planned values shown for reference.
             </p>
             <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
               {plannedTotals.items.map((item, index) => (
@@ -173,7 +159,7 @@ export function MealChecklist({
                     <p className="mt-1 text-sm font-medium text-muted-foreground">Not logged yet</p>
                   )}
                   {actualTotals[index].entered > 0 && (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       From {actualTotals[index].entered}{' '}
                       {actualTotals[index].entered === 1 ? 'meal' : 'meals'}
                     </p>
@@ -182,7 +168,7 @@ export function MealChecklist({
                     Plan: {item.entered ? `${item.total} ${item.unit}` : 'not set'}
                   </p>
                   {item.entered > 0 && item.entered < plannedTotals.mealCount && (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Plan covers {item.entered} of {plannedTotals.mealCount} meals
                     </p>
                   )}
@@ -218,8 +204,8 @@ export function MealChecklist({
               : [];
 
             return (
-              <article key={meal.id} className="rounded-xl border bg-card p-4 text-sm shadow-sm">
-                <div className="android-meal-heading flex flex-wrap items-start gap-3">
+              <article key={meal.id} className="rounded-xl border bg-card p-4 text-sm">
+                <div className="flex flex-wrap items-start gap-3">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-bold tabular-nums text-primary">
                     {String(index + 1).padStart(2, '0')}
                   </span>
@@ -295,7 +281,7 @@ export function MealChecklist({
                             }
                             defaultValue={initialActuals[meal.id]?.[name] ?? ''}
                             placeholder="Leave blank"
-                            className="mt-1.5 min-h-11 w-full rounded-lg border bg-background px-3 text-sm font-normal"
+                            className="field mt-1.5"
                           />
                           <span className="mt-1 block font-normal text-muted-foreground">
                             Plan:{' '}
@@ -329,7 +315,7 @@ export function MealChecklist({
                   aria-label={`Did you eat ${meal.name} as planned on ${date}?`}
                 >
                   <p className="text-xs font-semibold">Did this meal match your plan?</p>
-                  <div className="android-meal-choices mt-2 flex flex-wrap gap-2">
+                  <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                     {(['followed', 'not_followed', 'missed'] as const).map((status) => (
                       <button
                         key={status}
@@ -337,13 +323,13 @@ export function MealChecklist({
                         disabled={pending && pendingId === meal.id}
                         aria-pressed={statuses[meal.id] === status}
                         onClick={() => record(meal.id, status)}
-                        className={`min-h-10 rounded-lg border px-3 text-xs font-medium transition-colors disabled:opacity-60 ${statuses[meal.id] === status ? 'border-primary bg-primary/10 text-primary' : 'bg-muted/30 text-foreground hover:border-primary/40 hover:bg-primary/5'}`}
+                        className={`min-h-11 rounded-lg border px-3 text-sm sm:min-h-10 font-medium transition-colors disabled:opacity-60 ${statuses[meal.id] === status ? 'border-primary bg-primary/10 text-primary' : 'bg-muted/30 text-foreground hover:border-primary/40 hover:bg-primary/5'}`}
                       >
                         {status === 'followed'
                           ? 'Ate as planned'
                           : status === 'not_followed'
                             ? 'Ate something else'
-                            : 'Missed Meal'}
+                            : 'Missed'}
                       </button>
                     ))}
                   </div>
@@ -382,12 +368,7 @@ export function MealChecklist({
             <span>{summary.unrecordedDays} days not logged</span>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            <span className="android-standard-copy">
-              This tracks meal choices separately from the actual amounts you enter.
-            </span>
-            <span className="android-mobile-copy">
-              Meal choices and actual amounts are tracked separately.
-            </span>
+            Meal choices and actual amounts are tracked separately.
           </p>
         </div>
       </div>

@@ -11,12 +11,12 @@ import { drizzle as postgresDrizzle } from 'drizzle-orm/postgres-js';
 import { migrate as postgresMigrate } from 'drizzle-orm/postgres-js/migrator';
 
 const folder = 'lib/db/migrations';
-const boundaries = [2, 6, 7, 8, 10, 12, 13, 23, 24, 25, 26, 27];
+const boundaries = [2, 6, 7, 8, 10, 12, 13, 23, 24, 25, 26, 27, 28, 29];
 const fullJournal = JSON.parse(await readFile(join(folder, 'meta', '_journal.json'), 'utf8'));
 const files = await readdir(folder);
 assert.equal(
   fullJournal.entries.length,
-  28,
+  30,
   'Review the fixture boundaries when migrations change.',
 );
 for (const [index, entry] of fullJournal.entries.entries()) {
@@ -29,7 +29,7 @@ for (const [index, entry] of fullJournal.entries.entries()) {
 }
 
 async function partialMigrations(boundary) {
-  const dir = await mkdtemp(join(tmpdir(), 'habitflow-release-migrations-'));
+  const dir = await mkdtemp(join(tmpdir(), 'lifeos-release-migrations-'));
   await mkdir(join(dir, 'meta'));
   for (const entry of fullJournal.entries.slice(0, boundary + 1))
     await copyFile(join(folder, `${entry.tag}.sql`), join(dir, `${entry.tag}.sql`));
@@ -40,7 +40,7 @@ async function partialMigrations(boundary) {
   return dir;
 }
 
-async function fixture(query, boundary) {
+async function fixture(query, boundary, migrated = boundary) {
   await query(
     "INSERT INTO \"user\" (id,name,email) VALUES ('owner','Owner','release-owner@example.test'),('other','Other','release-other@example.test')",
   );
@@ -70,6 +70,13 @@ async function fixture(query, boundary) {
     "INSERT INTO tasks (user_id,goal_id,project_id,title,area,is_milestone,status) VALUES ('owner',$1,$2,'Legacy milestone','Career',true,'done') RETURNING id",
     [goal.id, project.id],
   );
+  if (migrated < 29) {
+    // A state that older versions could store and that 0029 repairs.
+    const [hidden] = await query(
+      "INSERT INTO tasks (user_id,title,area,scheduled_date,due_date) VALUES ('owner','Hidden task','Emotional Well-bein','2026-01-14','2026-01-12') RETURNING id",
+    );
+    ids.hiddenTask = hidden.id;
+  }
   if (boundary >= 25) {
     await query("UPDATE tasks SET recurrence='daily' WHERE id=$1", [task.id]);
     await query(
@@ -209,6 +216,15 @@ async function assertPreserved(query, ids, boundary, expectBackfill = true) {
     Array.from(checklistCompletions),
     boundary >= 27 ? [{ item_id: ids.checklistItem, date: '2026-01-01' }] : [],
   );
+  if (ids.hiddenTask) {
+    const [hidden] = await query('SELECT due_date::text AS due, area FROM tasks WHERE id=$1', [
+      ids.hiddenTask,
+    ]);
+    assert.deepEqual({ ...hidden }, { due: '2026-01-14', area: 'Emotional Well-being' });
+    // An account without settings keeps the zone it was shown before 0029.
+    const [zone] = await query("SELECT timezone FROM user_settings WHERE user_id='other'");
+    assert.equal(zone.timezone, 'Asia/Colombo');
+  }
   assert.equal((await one('time_block_exceptions', ids.exception)).block_id, ids.block);
   assert.equal(
     (
@@ -294,7 +310,7 @@ async function verifyFresh(engine, makeDatabase) {
   const database = await makeDatabase();
   try {
     await database.migrate(folder);
-    const ids = await fixture(database.query, 12);
+    const ids = await fixture(database.query, 12, fullJournal.entries.length - 1);
     await database.migrate(folder);
     await assertPreserved(database.query, ids, 12, false);
     const count = await database.query(
@@ -320,8 +336,8 @@ if (process.argv[2] === 'pglite') {
   await verifyFresh('PGlite', makeDatabase);
   await verifyEngine('PGlite', makeDatabase);
 } else if (process.argv[2] === 'postgres') {
-  const adminUrl = process.env.HABITFLOW_TEST_ADMIN_URL;
-  if (!adminUrl) throw new Error('Set HABITFLOW_TEST_ADMIN_URL to a local admin database.');
+  const adminUrl = process.env.LIFEOS_TEST_ADMIN_URL;
+  if (!adminUrl) throw new Error('Set LIFEOS_TEST_ADMIN_URL to a local admin database.');
   const parsed = new URL(adminUrl);
   if (!['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname))
     throw new Error('Release migration tests require a loopback PostgreSQL server.');
@@ -334,7 +350,7 @@ if (process.argv[2] === 'pglite') {
   const admin = postgres({ ...options, database: parsed.pathname.slice(1), max: 1 });
   try {
     const makeDatabase = async () => {
-      const name = `habitflow_release_test_${randomUUID().replaceAll('-', '')}`;
+      const name = `lifeos_release_test_${randomUUID().replaceAll('-', '')}`;
       await admin.unsafe(`CREATE DATABASE "${name}"`);
       const client = postgres({ ...options, database: name, max: 2 });
       return {
@@ -343,7 +359,7 @@ if (process.argv[2] === 'pglite') {
           postgresMigrate(postgresDrizzle(client), { migrationsFolder }),
         close: async () => {
           await client.end();
-          if (!name.startsWith('habitflow_release_test_'))
+          if (!name.startsWith('lifeos_release_test_'))
             throw new Error('Unsafe test database cleanup.');
           await admin.unsafe(`DROP DATABASE "${name}" WITH (FORCE)`);
         },

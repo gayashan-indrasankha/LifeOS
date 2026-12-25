@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, safeStorage, shell } = require('electron');
+const { app, BrowserWindow, dialog, safeStorage, session, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const { existsSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
@@ -9,10 +9,11 @@ const { cloudOrigin } = require('./cloud-config.cjs');
 let database;
 let server;
 let closing = false;
+let appOrigin;
 
-if (process.env.HABITFLOW_DESKTOP_DATA_DIR) {
-  mkdirSync(process.env.HABITFLOW_DESKTOP_DATA_DIR, { recursive: true });
-  app.setPath('userData', process.env.HABITFLOW_DESKTOP_DATA_DIR);
+if (process.env.LIFEOS_DESKTOP_DATA_DIR) {
+  mkdirSync(process.env.LIFEOS_DESKTOP_DATA_DIR, { recursive: true });
+  app.setPath('userData', process.env.LIFEOS_DESKTOP_DATA_DIR);
 } else {
   const previousDataDir = path.join(app.getPath('appData'), 'HabitFlow');
   if (existsSync(path.join(previousDataDir, 'database'))) app.setPath('userData', previousDataDir);
@@ -57,7 +58,35 @@ async function waitForServer(url, child) {
   throw new Error('The application server did not become ready.');
 }
 
+function isAppUrl(url) {
+  try {
+    return new URL(url).origin === appOrigin;
+  } catch {
+    return false;
+  }
+}
+
+// These rules cover every window, including any the app itself opens.
+app.on('web-contents-created', (_event, contents) => {
+  const stayInApp = (event, url) => {
+    if (!isAppUrl(url)) event.preventDefault();
+  };
+  contents.on('will-navigate', stayInApp);
+  contents.on('will-redirect', stayInApp);
+  contents.setWindowOpenHandler(({ url }) => {
+    if (isAppUrl(url)) return { action: 'allow' };
+    if (url.startsWith('https://')) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+});
+
 async function launch() {
+  // LifeOS needs no camera, microphone, location, or notification access.
+  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) =>
+    callback(false),
+  );
+  session.defaultSession.setPermissionCheckHandler(() => false);
+
   const dataDir = app.getPath('userData');
   mkdirSync(dataDir, { recursive: true });
   const localDataExists = existsSync(path.join(dataDir, 'database'));
@@ -81,6 +110,7 @@ async function launch() {
     useLocal = choice.response === 0;
   }
   const origin = useLocal ? await startLocalServer(dataDir) : cloudOrigin;
+  appOrigin = origin;
   const window = new BrowserWindow({
     icon: path.join(__dirname, 'icon.ico'),
     width: 1380,
@@ -90,17 +120,6 @@ async function launch() {
     show: false,
     webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true },
   });
-  window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => {
-    callback(false);
-  });
-  window.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith(origin + '/')) return { action: 'allow' };
-    if (url.startsWith('https://')) void shell.openExternal(url);
-    return { action: 'deny' };
-  });
-  window.webContents.on('will-navigate', (event, url) => {
-    if (url !== origin && !url.startsWith(origin + '/')) event.preventDefault();
-  });
   try {
     await window.loadURL(origin);
   } catch (error) {
@@ -109,6 +128,30 @@ async function launch() {
     await window.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(page)}`);
   }
   window.show();
+}
+
+// The server gets only what Windows and Node need. Anything else set on this
+// computer, such as a developer's SMTP or database settings, stays out of it.
+const SYSTEM_VARIABLES = [
+  'APPDATA',
+  'COMSPEC',
+  'HOMEDRIVE',
+  'HOMEPATH',
+  'LOCALAPPDATA',
+  'NUMBER_OF_PROCESSORS',
+  'PATH',
+  'SYSTEMDRIVE',
+  'SYSTEMROOT',
+  'TEMP',
+  'TMP',
+  'TZ',
+  'USERPROFILE',
+  'WINDIR',
+];
+
+function systemEnvironment() {
+  const found = SYSTEM_VARIABLES.map((name) => [name, process.env[name]]);
+  return Object.fromEntries(found.filter(([, value]) => value !== undefined));
 }
 
 async function startLocalServer(dataDir) {
@@ -126,13 +169,13 @@ async function startLocalServer(dataDir) {
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: {
-      ...process.env,
+      ...systemEnvironment(),
       ELECTRON_RUN_AS_NODE: '1',
       NODE_ENV: 'production',
       HOSTNAME: '127.0.0.1',
       PORT: String(port),
       DATABASE_URL: database.url,
-      HABITFLOW_EMBEDDED_DB: '1',
+      LIFEOS_EMBEDDED_DB: '1',
       BETTER_AUTH_URL: origin,
       NEXT_PUBLIC_APP_URL: origin,
       BETTER_AUTH_SECRET: persistentAuthSecret(dataDir),
@@ -156,19 +199,16 @@ else {
     .whenReady()
     .then(launch)
     .catch(async (error) => {
+      const message = error instanceof Error ? error.message : 'Unknown startup error';
       try {
-        writeFileSync(
-          path.join(app.getPath('userData'), 'startup-error.log'),
-          error instanceof Error ? error.message : 'Unknown startup error',
-        );
+        writeFileSync(path.join(app.getPath('userData'), 'startup-error.log'), message);
       } catch {
         /* The user data directory may itself be unavailable. */
       }
-      dialog.showErrorBox(
-        'LifeOS could not start',
-        error instanceof Error ? error.message : 'Unknown startup error',
-      );
       await shutdown();
+      // An automated test cannot close a dialog; it reads startup-error.log.
+      if (process.env.LIFEOS_DESKTOP_DATA_DIR) return app.exit(1);
+      dialog.showErrorBox('LifeOS could not start', message);
       app.quit();
     });
   app.on('window-all-closed', () => {

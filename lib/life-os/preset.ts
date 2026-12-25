@@ -3,7 +3,7 @@ export const PRESET_VERSION = 4;
 
 export const sectionLabels = {
   university: 'University',
-  industry: 'UCSC Industry Project',
+  industry: 'Industry or team project',
   career: 'Software Engineering and AI Engineering',
   interview: 'Interview preparation',
   english: 'English communication',
@@ -17,7 +17,6 @@ type Item = { key: string; section: Section; name: string };
 export type GoalPreset = Item & {
   area: string;
   description?: string;
-  targetValue?: number;
   targetUnit?: string;
 };
 export type ProjectPreset = Item & { goal: string; type: string };
@@ -33,7 +32,6 @@ export type HabitPreset = Item & {
   target: number;
   description?: string;
 };
-export type TopicPreset = Item & { category: string; track: 'Shared' | 'SE' | 'AI' };
 export type MealPreset = Item & { order: number; notes?: string };
 
 export const goals: GoalPreset[] = [
@@ -41,15 +39,14 @@ export const goals: GoalPreset[] = [
     key: 'university',
     section: 'university',
     area: 'Education & Skills',
-    name: 'Aim for A grades in five subjects',
-    description:
-      'Replace the five subject placeholders with your real subjects; enter grades only when known.',
+    name: 'Do well in my courses this semester',
+    description: 'Rename this goal to the courses or grades that matter to you.',
   },
   {
     key: 'industry',
     section: 'industry',
     area: 'Career',
-    name: 'Complete UCSC Industry Project successfully',
+    name: 'Complete my industry project',
   },
   {
     key: 'se-portfolio',
@@ -79,10 +76,9 @@ export const goals: GoalPreset[] = [
     key: 'body-weight',
     section: 'fitness',
     area: 'Fitness',
-    name: 'Work toward an 80 kg body-weight goal',
-    targetValue: 80,
+    name: 'Reach a healthy body weight',
     targetUnit: 'kg',
-    description: 'Set a personal target in Goals and record measured weight on Today.',
+    description: 'Set your own target in Goals and record measured weight on Today.',
   },
   {
     key: 'sleep-recovery',
@@ -97,8 +93,8 @@ export const projects: ProjectPreset[] = [
     key: 'industry-project',
     section: 'industry',
     goal: 'industry',
-    type: 'UCSC Industry Project',
-    name: 'UCSC Industry Project',
+    type: 'Industry Project',
+    name: 'Industry Project',
   },
   {
     key: 'se-project',
@@ -138,6 +134,17 @@ export const tasks: TaskPreset[] = [
     goal: 'university',
     name,
     details: 'Reusable starter suggestion; schedule or edit when relevant.',
+  })),
+  ...[
+    'List the interview topics to practise first',
+    'Solve one coding problem and explain it aloud',
+    'Prepare a two-minute introduction about yourself',
+  ].map((name, index) => ({
+    key: `interview-starter-${index + 1}`,
+    section: 'interview' as const,
+    goal: 'interviews',
+    name,
+    details: 'Record what you practised in Career.',
   })),
   ...milestone('industry', 'industry-project', [
     'Confirm project scope and requirements',
@@ -225,71 +232,20 @@ export const habits: HabitPreset[] = [
   {
     key: 'sleep-routine',
     section: 'recovery',
-    name: 'Sleep routine: 23:00–06:30',
+    name: 'Keep a regular sleep routine',
     category: 'Fitness',
     schedule: 'daily',
     target: 25,
-    description: 'Plan bedtime and wake time; this is not an overnight time block.',
+    description: 'Choose a bedtime and a wake time that suit you.',
   },
   {
     key: 'phone-shutdown',
     section: 'recovery',
-    name: 'Evening phone shutdown by 22:15',
+    name: 'Put the phone away before bed',
     category: 'Personal Development',
     schedule: 'daily',
     target: 25,
   },
-];
-
-const shared = [
-  'Programming fundamentals',
-  'OOP',
-  'Data structures',
-  'SQL and databases',
-  'Networking',
-  'Operating systems',
-  'Git',
-  'REST APIs',
-  'Testing',
-  'Debugging',
-];
-const se = [
-  'Algorithms',
-  'Backend implementation',
-  'API design',
-  'Authentication and authorization',
-  'Software architecture fundamentals',
-];
-const ai = [
-  'Machine learning fundamentals',
-  'LLMs and prompt design',
-  'Embeddings and retrieval (RAG)',
-  'Agents and tool use',
-  'Model evaluation',
-  'Deploying AI systems: latency, cost and safety',
-];
-export const topics: TopicPreset[] = [
-  ...shared.map((name, index) => ({
-    key: `interview-shared-${index + 1}`,
-    section: 'interview' as const,
-    category: 'Foundations',
-    name,
-    track: 'Shared' as const,
-  })),
-  ...se.map((name, index) => ({
-    key: `interview-se-${index + 1}`,
-    section: 'interview' as const,
-    category: 'Software Engineering',
-    name,
-    track: 'SE' as const,
-  })),
-  ...ai.map((name, index) => ({
-    key: `interview-ai-${index + 1}`,
-    section: 'interview' as const,
-    category: 'AI Engineering',
-    name,
-    track: 'AI' as const,
-  })),
 ];
 
 export const meals: MealPreset[] = [
@@ -298,7 +254,7 @@ export const meals: MealPreset[] = [
   'Pre-workout meal or snack',
   'Post-workout meal',
   'Dinner',
-  'Before-bed milk or optional snack',
+  'Evening snack (optional)',
 ].map((name, order) => ({
   key: `meal-${order + 1}`,
   section: 'nutrition',
@@ -307,4 +263,4 @@ export const meals: MealPreset[] = [
   notes: 'Add foods, portions, preferred time and optional planned macros when known.',
 }));
 
-export const presetItems = { goals, projects, tasks, habits, topics, meals } as const;
+export const presetItems = { goals, projects, tasks, habits, meals } as const;

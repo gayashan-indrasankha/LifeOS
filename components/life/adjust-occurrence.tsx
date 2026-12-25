@@ -1,5 +1,5 @@
 import type { BlockOccurrence } from '@/lib/planning/time-blocks';
-import { previewOccurrenceAction, updateOccurrenceAction } from '@/lib/actions/life-actions';
+import { previewOccurrenceAction, updateOccurrenceAction } from '@/lib/actions/schedule-actions';
 import { ActionForm } from './action-form';
 
 export function AdjustOccurrence({

@@ -72,7 +72,9 @@ describe('weekly scheduled habit chart', () => {
     const weeks = calculateEightWeekSummary([habit], [entry('2026-10-08')], '2026-10-09');
     render(<WeeklyBarChart data={weeks} />);
     expect(
-      screen.getByRole('img', { name: 'Scheduled habit check-in rate for the last eight weeks' }),
+      screen.getByRole('img', {
+        name: 'Share of planned habits completed in each of the last eight weeks',
+      }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('list', { name: 'Weekly scheduled habit counts' }),

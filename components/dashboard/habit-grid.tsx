@@ -2,7 +2,6 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HabitRow } from './habit-row';
 import type { CalendarDay } from '@/lib/analytics/habit-month-progress';
@@ -63,20 +62,19 @@ export function HabitGrid({
     if (!scrollArea) return;
     const mobile = window.matchMedia('(max-width: 639px)');
 
+    // Brings today into view, next to yesterday, which can still be checked off.
     const showCurrentDay = () => {
-      if (!mobile.matches) {
+      if (mobile.matches) {
+        // Only whole days fit between the fixed columns and the edge.
+        const fixedWidth = Array.from(
+          scrollArea.querySelectorAll<HTMLElement>('[data-fixed-column]'),
+        ).reduce((width, header) => width + header.getBoundingClientRect().width, 0);
+        const available = scrollArea.clientWidth - fixedWidth;
+        const visibleDays = Math.max(1, Math.floor(available / 44));
+        scrollArea.style.setProperty('--habit-day-width', `${available / visibleDays}px`);
+      } else {
         scrollArea.style.removeProperty('--habit-day-width');
-        return;
       }
-      const fixedHeaders = scrollArea.querySelectorAll<HTMLElement>('[data-fixed-column]');
-      const fixedWidth = Array.from(fixedHeaders).reduce(
-        (width, header) => width + header.getBoundingClientRect().width,
-        0,
-      );
-      scrollArea.style.setProperty(
-        '--habit-day-width',
-        `${Math.max(44, scrollArea.clientWidth - fixedWidth)}px`,
-      );
       const dayHeader = Array.from(
         scrollArea.querySelectorAll<HTMLElement>('[data-habit-date]'),
       ).find((header) => header.dataset.habitDate === currentDay);
@@ -84,30 +82,25 @@ export function HabitGrid({
         scrollArea.scrollLeft = 0;
         return;
       }
-      const dayLeft =
-        dayHeader.getBoundingClientRect().left -
+      const dayRight =
+        dayHeader.getBoundingClientRect().right -
         scrollArea.getBoundingClientRect().left +
         scrollArea.scrollLeft;
-      scrollArea.scrollLeft = dayLeft - fixedWidth;
+      scrollArea.scrollLeft = Math.max(0, dayRight - scrollArea.clientWidth);
     };
 
     showCurrentDay();
     const observer = new ResizeObserver(showCurrentDay);
     observer.observe(scrollArea);
-    mobile.addEventListener('change', showCurrentDay);
-    return () => {
-      observer.disconnect();
-      mobile.removeEventListener('change', showCurrentDay);
-    };
+    return () => observer.disconnect();
   }, [days, currentDay]);
 
   if (habits.length === 0) {
     return (
-      <section className="rounded-2xl border border-dashed bg-card px-6 py-16 text-center shadow-sm">
-        <PlusCircle aria-hidden="true" className="mx-auto mb-4 h-9 w-9 text-primary" />
-        <h2 className="text-lg font-semibold">Your tracker starts here</h2>
+      <section className="rounded-2xl border border-dashed bg-card px-6 py-12 text-center">
+        <h2 className="text-lg font-semibold">No habits in this month</h2>
         <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-          Create a habit to see its month at a glance.
+          Add one to check it off here day by day.
         </p>
         <Button asChild className="mt-5">
           <Link href="/habits/new">Create a habit</Link>
@@ -132,23 +125,19 @@ export function HabitGrid({
   return (
     <section
       aria-label="Monthly tracker"
-      className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-[0_10px_35px_rgba(25,48,100,.08)]"
+      className="min-w-0 overflow-hidden rounded-2xl border bg-card"
     >
-      <div className="flex flex-col items-start gap-2 border-b px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div className="min-w-0">
-          <h2 className="font-bold tracking-tight">Monthly habits</h2>
-          <p className="text-xs text-muted-foreground">
-            Check off today’s habits. Past days are locked after midnight. Scroll to see the month.
-          </p>
-        </div>
-        <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-          {habits.length} {habits.length === 1 ? 'habit' : 'habits'}
-        </span>
+      <div className="border-b px-4 py-4 sm:px-5">
+        <h2 className="text-base font-semibold tracking-tight">Monthly habits</h2>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          You can check off today and yesterday. Older days are locked.
+        </p>
       </div>
       <div
         ref={scrollRef}
-        className="habit-grid-scroll themed-scrollbar w-full max-w-full overflow-x-auto overscroll-x-contain"
+        className="habit-grid-scroll relative themed-scrollbar w-full max-w-full overflow-x-auto overscroll-x-contain"
         tabIndex={0}
+        role="region"
         aria-label="Scroll monthly tracker horizontally"
       >
         <table className="w-max min-w-full border-separate border-spacing-0 text-sm">
@@ -156,12 +145,12 @@ export function HabitGrid({
             Habits, monthly goals, progress, and daily completion for the selected month
           </caption>
           <thead>
-            <tr className="bg-primary text-[11px] font-bold uppercase tracking-wide text-primary-foreground">
+            <tr className="bg-muted text-xs font-semibold text-muted-foreground">
               <th
                 scope="col"
                 rowSpan={2}
                 data-fixed-column="habit"
-                className="sticky left-0 z-20 w-32 min-w-32 max-w-32 border-r border-white/20 bg-primary px-2 py-3 text-left min-[375px]:w-36 min-[375px]:min-w-36 min-[375px]:max-w-36 min-[420px]:w-40 min-[420px]:min-w-40 min-[420px]:max-w-40 sm:w-48 sm:min-w-48 sm:max-w-48 sm:px-4"
+                className="sticky left-0 z-20 w-36 min-w-36 max-w-36 border-b border-r bg-muted px-2 py-3 text-left sm:w-56 sm:min-w-56 sm:max-w-56 sm:px-4"
               >
                 Habit
               </th>
@@ -169,7 +158,7 @@ export function HabitGrid({
                 scope="col"
                 rowSpan={2}
                 data-fixed-column="goal"
-                className="habit-grid-goal w-14 min-w-14 border-r border-white/20 px-1 py-3 text-center sm:w-20 sm:min-w-20 sm:px-2"
+                className="habit-grid-goal w-20 min-w-20 border-b border-r px-2 py-3 text-center max-sm:hidden"
               >
                 Goal
               </th>
@@ -177,7 +166,7 @@ export function HabitGrid({
                 scope="col"
                 rowSpan={2}
                 data-fixed-column="progress"
-                className="habit-grid-progress w-24 min-w-24 border-r border-white/20 px-2 py-3 text-left sm:w-28 sm:min-w-28"
+                className="habit-grid-progress w-24 min-w-24 border-b border-r bg-muted px-2 py-3 text-left sm:w-28 sm:min-w-28"
               >
                 Progress
               </th>
@@ -186,23 +175,24 @@ export function HabitGrid({
                   scope="colgroup"
                   key={week[0]?.date}
                   colSpan={week.length}
-                  className="whitespace-nowrap border-r border-white/20 px-1 py-2 text-center"
+                  className="whitespace-nowrap border-b border-r px-1 py-2 text-center"
                 >
                   Week {index + 1}
                 </th>
               ))}
             </tr>
-            <tr className="bg-[#f5f7fc] text-xs font-semibold text-[#2e3b58] dark:bg-muted dark:text-foreground">
+            <tr className="text-xs font-semibold text-muted-foreground">
               {days.map((day) => (
                 <th
                   scope="col"
                   key={day.date}
                   data-habit-date={day.date}
                   title={day.date}
-                  className={`habit-grid-day w-11 min-w-11 border-b border-r px-0 py-2 text-center sm:w-10 sm:min-w-10 ${day.date === currentDay ? 'sm:bg-primary/10 sm:text-primary' : day.dayOfWeek === 0 || day.dayOfWeek === 6 ? 'bg-slate-100 dark:bg-muted/60' : ''}`}
+                  aria-current={day.date === currentDay ? 'date' : undefined}
+                  className={`habit-grid-day w-11 min-w-11 border-b border-r px-0 py-2 text-center sm:w-10 sm:min-w-10 ${day.date === currentDay ? 'bg-primary/10 text-primary' : day.dayOfWeek === 0 || day.dayOfWeek === 6 ? 'bg-muted/60' : ''}`}
                 >
-                  <span className="block text-[10px] font-medium">{day.weekday}</span>
-                  <span className="block text-xs font-bold">{day.day}</span>
+                  <span className="block font-medium">{day.weekday}</span>
+                  <span className="block font-bold text-foreground">{day.day}</span>
                 </th>
               ))}
             </tr>

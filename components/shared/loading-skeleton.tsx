@@ -1,53 +1,63 @@
-export function GridSkeleton() {
+const bone = 'animate-pulse rounded-lg bg-muted';
+
+function Header() {
   return (
-    <div className="rounded-xl border bg-card shadow-sm">
-      <div className="overflow-x-auto">
-        <div className="min-w-max animate-pulse">
-          {/* Header */}
-          <div className="flex border-b">
-            <div className="sticky left-0 w-44 shrink-0 bg-card px-4 py-3">
-              <div className="h-3 w-12 rounded bg-muted" />
-            </div>
-            {Array.from({ length: 30 }).map((_, i) => (
-              <div key={i} className="flex w-9 shrink-0 flex-col items-center py-2 gap-1">
-                <div className="h-2 w-4 rounded bg-muted/60" />
-                <div className="h-3 w-4 rounded bg-muted/60" />
-              </div>
-            ))}
-            <div className="w-16 shrink-0" />
-          </div>
-          {/* Rows */}
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="flex border-b last:border-b-0">
-              <div className="sticky left-0 w-44 shrink-0 bg-card px-4 py-3">
-                <div className="h-4 w-28 rounded bg-muted" />
-              </div>
-              {Array.from({ length: 30 }).map((_, j) => (
-                <div key={j} className="flex w-9 shrink-0 items-center justify-center py-2">
-                  <div className="h-5 w-5 rounded-md bg-muted/40" />
-                </div>
-              ))}
-              <div className="flex w-16 shrink-0 items-center justify-center">
-                <div className="h-3 w-8 rounded bg-muted/40" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+    <div className="space-y-2.5">
+      <div className={`h-8 w-44 ${bone}`} />
+      <div className={`h-4 w-72 max-w-full ${bone}`} />
     </div>
   );
 }
 
-export function PageSkeleton() {
+function Rows({ count }: { count: number }) {
   return (
-    <div className="space-y-6 animate-pulse">
-      <div className="h-8 w-48 rounded-lg bg-muted" />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-20 rounded-xl bg-muted" />
-        ))}
-      </div>
-      <GridSkeleton />
+    <div className="divide-y rounded-2xl border bg-card">
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="flex h-15 items-center gap-3 px-5">
+          <div className={`size-5 shrink-0 ${bone}`} />
+          <div className={`h-4 ${index % 2 ? 'w-2/5' : 'w-3/5'} ${bone}`} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Placeholder in the shape of the page that is loading, so the content does not jump. */
+export function PageSkeleton({
+  layout,
+  className = '',
+}: {
+  layout: 'rows' | 'columns' | 'cards' | 'form';
+  className?: string;
+}) {
+  return (
+    <div role="status" aria-label="Loading page" className={`space-y-5 ${className}`}>
+      <Header />
+      {layout === 'rows' && (
+        <>
+          <div className={`h-11 w-full ${bone}`} />
+          <Rows count={7} />
+        </>
+      )}
+      {layout === 'columns' && (
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <Rows count={5} />
+          <Rows count={4} />
+        </div>
+      )}
+      {layout === 'cards' && (
+        <div className="grid gap-3 md:grid-cols-2">
+          {Array.from({ length: 6 }, (_, index) => (
+            <div key={index} className="h-36 animate-pulse rounded-2xl border bg-card" />
+          ))}
+        </div>
+      )}
+      {layout === 'form' && (
+        <>
+          <div className="h-64 animate-pulse rounded-2xl border bg-card" />
+          <div className="h-44 animate-pulse rounded-2xl border bg-card" />
+        </>
+      )}
     </div>
   );
 }

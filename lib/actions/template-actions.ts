@@ -1,6 +1,5 @@
-﻿'use server';
+'use server';
 
-import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireUser } from '@/lib/auth/session';
 import {
@@ -10,74 +9,35 @@ import {
   type SetupOptions,
 } from '@/lib/life-os/install';
 import { sectionLabels } from '@/lib/life-os/preset';
-import type { LifeActionState } from './life-actions';
+import { UserFacingError } from '@/lib/utils/user-facing-error';
+import { runAction } from './run-action';
+import { fail, refresh, refreshPlan, userAction } from './shared';
 
 const section = z.enum(
   Object.keys(sectionLabels) as [keyof typeof sectionLabels, ...(keyof typeof sectionLabels)[]],
 );
-const inputSchema = z.object({
-  sections: z.array(section).min(1),
-});
 
 function parse(form: FormData): SetupOptions {
-  const input = inputSchema.parse({
-    sections: form.getAll('section'),
-  });
-  return {
-    ...input,
-    confirm: form.get('confirm') === 'yes',
-  };
+  const sections = z.array(section).min(1).safeParse(form.getAll('section'));
+  if (!sections.success) throw new UserFacingError('Choose at least one section.');
+  return { sections: sections.data, confirm: form.get('confirm') === 'yes' };
 }
 
 export async function previewLifeTemplateAction(
   form: FormData,
 ): Promise<{ plan?: Plan; error?: string }> {
-  const userId = (await requireUser()).id;
-  try {
-    return { plan: await previewPersonalLifeOs(userId, parse(form)) };
-  } catch (error) {
-    return {
-      error:
-        error instanceof z.ZodError
-          ? error.issues[0]?.message
-          : error instanceof Error
-            ? error.message
-            : 'Preview failed.',
-    };
-  }
+  return runAction<{ plan?: Plan; error?: string }>('previewLifeTemplate', async () => ({
+    plan: await previewPersonalLifeOs((await requireUser()).id, parse(form)),
+  }));
 }
 
-export async function applyLifeTemplateAction(
-  _: LifeActionState,
-  form: FormData,
-): Promise<LifeActionState> {
-  const userId = (await requireUser()).id;
-  try {
-    const options = parse(form);
-    if (!options.confirm) return { error: 'Review the preview and confirm before installing.' };
-    const result = await installPersonalLifeOs(userId, options);
-    for (const path of [
-      '/dashboard',
-      '/today',
-      '/week',
-      '/habits',
-      '/goals',
-      '/review',
-      '/settings',
-      '/settings/life-os',
-    ])
-      revalidatePath(path);
-    return {
-      success: `Created ${result.created} items. Kept ${result.existing} existing or previously removed items. ${result.conflicts} need review.`,
-    };
-  } catch (error) {
-    return {
-      error:
-        error instanceof z.ZodError
-          ? error.issues[0]?.message
-          : error instanceof Error
-            ? error.message
-            : 'Setup failed; no partial changes were saved.',
-    };
-  }
-}
+export const applyLifeTemplateAction = userAction('applyLifeTemplate', async (userId, form) => {
+  const options = parse(form);
+  if (!options.confirm) return fail('Review the preview and confirm before installing.');
+  const result = await installPersonalLifeOs(userId, options);
+  refreshPlan();
+  refresh('/habits', '/settings', '/settings/life-os');
+  return {
+    success: `Created ${result.created} items. Kept ${result.existing} existing or previously removed items. ${result.conflicts} need review.`,
+  };
+});

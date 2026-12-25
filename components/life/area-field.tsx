@@ -30,7 +30,7 @@ export function AreaField({
         name={selection ? 'area' : undefined}
         value={selection}
         onChange={(event) => setSelection(event.target.value)}
-        className="mt-1.5 min-h-11 w-full rounded-lg border bg-background px-3 font-normal"
+        className="field mt-1.5"
       >
         {choices.map((area) => (
           <option key={area} value={area}>
@@ -50,7 +50,7 @@ export function AreaField({
             required
             maxLength={80}
             placeholder="Enter an area name"
-            className="mt-1.5 min-h-11 w-full rounded-lg border bg-background px-3 font-normal"
+            className="field mt-1.5"
           />
         </label>
       )}

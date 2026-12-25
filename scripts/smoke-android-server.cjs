@@ -15,7 +15,7 @@ async function start(port) {
     env: {
       ...process.env,
       PORT: String(port),
-      HABITFLOW_ANDROID_DATA_DIR: dataDir,
+      LIFEOS_ANDROID_DATA_DIR: dataDir,
       VERCEL_ENV: '',
     },
     stdio: ['ignore', 'pipe', 'pipe'],

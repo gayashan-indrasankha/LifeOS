@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { formatDate } from '@/components/shared/format-day';
 
 type StageOption = readonly [string, string];
 
-const field = 'mt-1.5 min-h-11 w-full rounded-lg border bg-background px-3';
+const field = 'field mt-1.5';
 
 export function ApplicationStageFields({
   options,
@@ -45,7 +46,7 @@ export function ApplicationStageFields({
         <div className="text-sm font-medium">
           Applied stage date
           <div className="mt-1.5 flex min-h-11 items-center rounded-lg border bg-muted/40 px-3 text-sm font-normal text-muted-foreground">
-            {applicationDate || 'Enter the application date below'}
+            {applicationDate ? formatDate(applicationDate) : 'Enter the application date below'}
           </div>
           <p className="mt-1 text-xs font-normal text-muted-foreground">
             Same as the date you submitted the application.
@@ -71,7 +72,8 @@ export function ApplicationStageFields({
       )}
       {mode === 'update' && submittedOn ? (
         <p className="self-center text-sm text-muted-foreground">
-          Submitted {submittedOn}. The submission date stays the same when you record a later stage.
+          Submitted {formatDate(submittedOn)}. The submission date stays the same when you record a
+          later stage.
         </p>
       ) : (
         <label className="block text-sm font-medium">

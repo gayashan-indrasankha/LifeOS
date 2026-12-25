@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { startEmbeddedDatabase } = require('../../desktop/runtime.cjs');
-const root = await mkdtemp(join(tmpdir(), 'habitflow-pglite-persistence-'));
+const root = await mkdtemp(join(tmpdir(), 'lifeos-pglite-persistence-'));
 try {
   for (const iteration of [1, 2]) {
     const database = await startEmbeddedDatabase(join(root, 'database'), 'lib/db/migrations');
@@ -36,7 +36,7 @@ try {
   const resolved = await realpath(root);
   if (
     dirname(resolved) !== (await realpath(tmpdir())) ||
-    !basename(resolved).startsWith('habitflow-pglite-persistence-')
+    !basename(resolved).startsWith('lifeos-pglite-persistence-')
   )
     throw new Error('Unsafe persistence test cleanup path.');
   await rm(resolved, { recursive: true, force: true });

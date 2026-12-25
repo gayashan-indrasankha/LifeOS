@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseServerEnv, previewOrigins } from '@/lib/env';
 
 const validEnv = {
-  DATABASE_URL: 'postgresql://habitflow:habitflow@localhost:5433/habitflow',
+  DATABASE_URL: 'postgresql://lifeos:lifeos@localhost:5433/lifeos',
   BETTER_AUTH_SECRET: 'a-long-development-secret-with-32-chars',
   BETTER_AUTH_URL: 'http://localhost:3000',
 };
@@ -49,18 +49,44 @@ describe('server environment validation', () => {
     expect(previewOrigins({ VERCEL_ENV: 'production', VERCEL_URL: 'x.vercel.app' })).toEqual([]);
   });
 
-  it('requires HTTPS and TLS on Vercel production', () => {
-    expect(() => parseServerEnv({ ...validEnv, VERCEL_ENV: 'production' })).toThrow(
-      'Invalid production environment variables',
+  describe('on Vercel production', () => {
+    const production = {
+      ...validEnv,
+      VERCEL_ENV: 'production',
+      DATABASE_URL: 'postgresql://user:pass@ep-example-pooler.neon.tech/db?sslmode=require',
+      BETTER_AUTH_URL: 'https://lifeos.example.com',
+      NEXT_PUBLIC_APP_URL: 'https://lifeos.example.com',
+      SMTP_URL: 'smtps://user:pass@smtp.example.com:465',
+      EMAIL_FROM: 'LifeOS <no-reply@example.com>',
+    };
+
+    it('accepts a complete configuration, with or without certificate verification', () => {
+      expect(parseServerEnv(production).BETTER_AUTH_URL).toBe('https://lifeos.example.com');
+      const verified = production.DATABASE_URL.replace('=require', '=verify-full');
+      expect(parseServerEnv({ ...production, DATABASE_URL: verified }).DATABASE_URL).toBe(verified);
+    });
+
+    it.each([
+      ['DATABASE_URL', validEnv.DATABASE_URL],
+      ['DATABASE_URL', production.DATABASE_URL.replace('=require', '=prefer')],
+      ['BETTER_AUTH_URL', 'http://lifeos.example.com'],
+      ['NEXT_PUBLIC_APP_URL', 'https://other.example.com'],
+      ['BETTER_AUTH_SECRET', 'replace-with-a-random-secret-of-32-characters'],
+      ['SMTP_URL', undefined],
+    ])('refuses to start when %s is %s', (name, value) => {
+      expect(() => parseServerEnv({ ...production, [name]: value })).toThrow(
+        `Invalid production environment variables: ${name}`,
+      );
+    });
+  });
+
+  it('needs a sender address with an email provider, and treats blanks as unset', () => {
+    expect(() =>
+      parseServerEnv({ ...validEnv, SMTP_URL: 'smtp://localhost:1025', EMAIL_FROM: '' }),
+    ).toThrow('Invalid server environment variables: EMAIL_FROM');
+    expect(() => parseServerEnv({ ...validEnv, SMTP_URL: 'https://mail.example.com' })).toThrow(
+      'SMTP_URL',
     );
-    expect(
-      parseServerEnv({
-        ...validEnv,
-        VERCEL_ENV: 'production',
-        DATABASE_URL: 'postgresql://user:pass@ep-example-pooler.neon.tech/db?sslmode=require',
-        BETTER_AUTH_URL: 'https://habitflow.example.com',
-        NEXT_PUBLIC_APP_URL: 'https://habitflow.example.com',
-      }).BETTER_AUTH_URL,
-    ).toBe('https://habitflow.example.com');
+    expect(parseServerEnv({ ...validEnv, SMTP_URL: '', EMAIL_FROM: '' }).SMTP_URL).toBeUndefined();
   });
 });

@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { ChevronDown, ListChecks, NotebookPen, Scale } from 'lucide-react';
 import { format } from 'date-fns';
 import { requireUser } from '@/lib/auth/session';
 import { getUserSettings } from '@/lib/dal/user-settings';
@@ -25,20 +24,21 @@ import { addCalendarDays } from '@/lib/planning/time-blocks';
 import { focusedDayTasks } from '@/lib/planning/today-focus';
 import { PriorityPanel } from '@/components/life/priority-panel';
 import { WeekTaskItem } from '@/components/life/week-task-item';
-import { PriorityPicker } from '@/components/life/priority-picker';
 import { DayModeControl } from '@/components/life/day-mode-control';
-import { TodayHabit } from '@/components/life/today-habit';
-import { DailyNoteEditor } from '@/components/notes/daily-note-editor';
+import { FinishDay } from '@/components/today/finish-day';
+import { HabitList } from '@/components/today/habit-list';
+import { NextAction } from '@/components/today/next-action';
+import { WeightCard } from '@/components/today/weight-card';
+import { formatDay } from '@/components/shared/format-day';
+import { PageHeader } from '@/components/shared/page-header';
 import { MealChecklist } from '@/components/nutrition/meal-checklist';
-import { ActionForm } from '@/components/life/action-form';
-import { addWeightAction, changeWeightAction } from '@/lib/actions/evidence-actions';
 import { getMealLogs, getMealTemplates } from '@/lib/dal/nutrition';
 import { mealWeekSummary, type MealStatus } from '@/lib/nutrition/summary';
 import { and, asc, desc, eq, lte, notInArray } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { internshipApplications, metricEntries } from '@/lib/db/schema';
 
-export const metadata = { title: 'Today | LifeOS' };
+export const metadata = { title: 'Today' };
 
 export default async function TodayPage({
   searchParams,
@@ -51,7 +51,6 @@ export default async function TodayPage({
   const date = toDateString(now);
   const tomorrow = addCalendarDays(date, 1);
   const params = await searchParams;
-  const showFinish = params.finish === '1';
   const start = weekStart(date, settings.weekStartsOn);
   const [
     allTasks,
@@ -103,9 +102,14 @@ export default async function TodayPage({
     getTaskCompletionKeys(user.id, date, date),
     getTaskChecklistDoneByDate(user.id, date, date),
   ]);
-  const latestWeight = weights[0] ?? null;
-  const todayOccurrences = taskOccurrences(allTasks, date, date, completedTasks, settings.timezone);
-  const todayWeight = latestWeight?.date === date ? latestWeight : null;
+  const todayOccurrences = taskOccurrences(
+    allTasks,
+    date,
+    date,
+    completedTasks,
+    settings.timezone,
+    date,
+  );
   const mode = dayPlan?.mode === 'minimum' || dayPlan?.mode === 'reduced' ? dayPlan.mode : 'normal';
   const selected = allTasks
     .filter((task) => task.scheduledDate === date && task.dailyPriority)
@@ -129,34 +133,19 @@ export default async function TodayPage({
       task.recurrence === 'once' &&
       !selected.some((item) => item.id === task.id),
   );
-  const backlogChoices = backlog.map((task) => ({
+  const projectNames = new Map(projects.map((project) => [project.id, project.name]));
+  const toChoice = (task: (typeof allTasks)[number]) => ({
     id: task.id,
     title: task.title,
     area: task.area,
     projectId: task.projectId,
-    projectName: projects.find((project) => project.id === task.projectId)?.name ?? null,
+    projectName: (task.projectId && projectNames.get(task.projectId)) || null,
     dueDate: task.dueDate,
     scheduledDate: task.scheduledDate,
-  }));
+  });
   const tomorrowSelected = allTasks
     .filter((task) => task.scheduledDate === tomorrow && task.dailyPriority)
     .sort((a, b) => (a.dailyPriority ?? 9) - (b.dailyPriority ?? 9));
-  const tomorrowChoices = allTasks
-    .filter(
-      (task) =>
-        !['done', 'cancelled'].includes(task.status) &&
-        task.recurrence === 'once' &&
-        !tomorrowSelected.some((item) => item.id === task.id),
-    )
-    .map((task) => ({
-      id: task.id,
-      title: task.title,
-      area: task.area,
-      projectId: task.projectId,
-      projectName: projects.find((project) => project.id === task.projectId)?.name ?? null,
-      dueDate: task.dueDate,
-      scheduledDate: task.scheduledDate,
-    }));
   const visibleTasks = focusedDayTasks(selected, mode);
   const nextTask = visibleTasks.find((task) => !['done', 'cancelled'].includes(task.status));
   const hasHiddenWork = selected.some(
@@ -186,232 +175,112 @@ export default async function TodayPage({
         ? weeklyQuotaAttainment(habit, date, completedDates, date, settings.weekStartsOn)
         : null;
       return {
-        habit,
+        id: habit.id,
+        name: habit.name,
         completed: completionSet.has(`${habit.id}:${date}`),
         detail: quota ? `${quota.completed} of ${quota.goal} this week` : undefined,
       };
     })
     .sort((a, b) => Number(a.completed) - Number(b.completed));
-  const canShowLess =
-    selected.filter((task) => !['done', 'cancelled'].includes(task.status)).length > 1;
-  const done = selected.filter((task) => task.status === 'done').length;
+  const openSelected = selected.filter((task) => !['done', 'cancelled'].includes(task.status));
+  const startDates = new Map(allTasks.map((task) => [task.id, task.scheduledDate]));
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm text-muted-foreground">{format(now, 'EEEE, MMMM d, yyyy')}</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">Today</h1>
-        </div>
-        {selected.length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            {done} of {selected.length} focus tasks done
-          </p>
-        )}
-      </header>
-      <section
-        className="rounded-2xl border border-primary/30 bg-primary/5 p-4 sm:p-5"
-        aria-label="Next action"
-      >
-        <p className="text-xs font-bold uppercase tracking-widest text-primary">
-          {nextTask ? 'Start here' : 'Up next'}
+    <div className="space-y-5">
+      <PageHeader title="Today" description={format(now, 'EEEE, MMMM d, yyyy')} />
+      <NextAction
+        task={nextTask}
+        habit={habitItems.find((item) => !item.completed)?.name}
+        focusCount={selected.length}
+        otherCount={otherTodayTasks.length}
+        otherOpenCount={otherOpenCount}
+      />
+      {followUps.map((item) => (
+        <p key={item.id} className="rounded-2xl border bg-card px-4 py-3 text-sm sm:px-5">
+          Follow up with{' '}
+          <Link
+            href="/goals/evidence?tab=applications"
+            className="font-semibold text-primary hover:underline"
+          >
+            {item.company}
+          </Link>
+          <span className="text-muted-foreground">
+            {' '}
+            · due {formatDay(item.followUpDate!, date).toLowerCase()}
+          </span>
         </p>
-        {nextTask ? (
-          <div className="mt-2">
-            <h2 className="font-semibold">{nextTask.title}</h2>
-            <p className="text-sm text-muted-foreground">
-              Your priority {nextTask.dailyPriority} · {nextTask.area}
-            </p>
-          </div>
-        ) : habitItems.some((item) => !item.completed) ? (
-          <div className="mt-2">
-            <div>
-              <h2 className="font-semibold">
-                {habitItems.find((item) => !item.completed)?.habit.name}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Check it off in Habits below when you are done.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              {selected.length
-                ? otherOpenCount
-                  ? 'Your focus tasks are done. Other planned tasks are below.'
-                  : 'You are caught up with your focus tasks and checklists.'
-                : otherTodayTasks.length
-                  ? 'You have tasks planned for today. Choose a focus task or review them below.'
-                  : 'Nothing is due right now. Add a focus task if you want one.'}
-            </p>
-            {selected.length === 0 && (
-              <a
-                href="#today-priorities"
-                className="android-primary-action font-semibold text-primary underline underline-offset-2"
-              >
-                Choose a task
-              </a>
-            )}
-          </div>
-        )}
-      </section>
-      {followUps.length > 0 && (
-        <section className="rounded-2xl border bg-card p-4 text-sm">
-          <h2 className="font-semibold">Worth following up</h2>
-          <ul className="mt-1 list-inside list-disc">
-            {followUps.map((item) => (
-              <li key={item.id}>
-                <Link href="/goals/evidence#applications" className="text-primary underline">
-                  {item.company} follow-up
-                </Link>{' '}
-                · {item.followUpDate}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {(canShowLess || mode !== 'normal') && (
-        <DayModeControl key={date} date={date} initialMode={mode} hasHiddenWork={hasHiddenWork} />
-      )}
+      ))}
       {mode !== 'normal' && urgentTasks.length > 0 && (
         <p className="text-sm text-muted-foreground">
           Due soon:{' '}
           {urgentTasks.map((task, index) => (
             <span key={task.id}>
               {index > 0 ? ', ' : ''}
-              <Link href={`/goals#task-${task.id}`} className="text-primary underline">
+              <Link href={`/goals#task-${task.id}`} className="text-primary hover:underline">
                 {task.title}
               </Link>
             </span>
           ))}
         </p>
       )}
-      <div className="space-y-5">
-        <div id="today-priorities">
-          <PriorityPanel
-            date={date}
-            mode={mode}
-            selected={selected}
-            choices={backlogChoices}
-            dailyChecklistDoneByDate={dailyChecklistDoneByDate}
-          />
-        </div>
-        {otherTodayTasks.length > 0 && (
-          <section id="today-other-tasks" className="rounded-2xl border bg-card p-5">
-            <div className="mb-3">
-              <h2 className="text-xl font-bold">Other Tasks ({otherTodayTasks.length})</h2>
-              <p className="text-sm text-muted-foreground">
-                {otherOpenCount ? `${otherOpenCount} still to do` : 'All done'}
-              </p>
-            </div>
-            <ul className="space-y-2">
-              {otherTodayTasks.map((task) => (
-                <WeekTaskItem
-                  key={task.id}
-                  task={{
-                    id: task.id,
-                    title: task.title,
-                    area: task.area,
-                    status: task.status,
-                    checklist: task.checklist,
-                    checklistResetDaily: task.checklistResetDaily,
-                    scheduledDate:
-                      allTasks.find((item) => item.id === task.id)?.scheduledDate ?? null,
-                    dueDate: task.dueDate,
-                    recurrence: task.recurrence,
-                  }}
-                  date={date}
-                  weekStart={date}
-                  today={date}
-                  dailyDoneIds={dailyChecklistDoneByDate[`${task.id}:${date}`] ?? []}
-                />
-              ))}
-            </ul>
-          </section>
-        )}
-        <div className="space-y-5">
-          <section id="today-habits" className="rounded-2xl border bg-card p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-xl font-bold">Habits</h2>
-                <p className="text-sm text-muted-foreground">
-                  Check off the habits you completed today.
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr]">
+        <div className="min-w-0 space-y-5">
+          <div id="today-priorities" className="scroll-mt-24">
+            <PriorityPanel
+              date={date}
+              mode={mode}
+              selected={selected}
+              choices={backlog.map(toChoice)}
+              dailyChecklistDoneByDate={dailyChecklistDoneByDate}
+            />
+          </div>
+          {(openSelected.length > 1 || mode !== 'normal') && (
+            <DayModeControl
+              key={date}
+              date={date}
+              initialMode={mode}
+              hasHiddenWork={hasHiddenWork}
+            />
+          )}
+          {otherTodayTasks.length > 0 && (
+            <section id="today-other-tasks" className="rounded-2xl border bg-card">
+              <header className="flex items-baseline justify-between gap-3 border-b px-4 py-3.5 sm:px-5">
+                <h2 className="text-base font-semibold">Other tasks</h2>
+                <p className="text-sm tabular-nums text-muted-foreground">
+                  {otherOpenCount ? `${otherOpenCount} to do` : 'All done'}
                 </p>
-              </div>
-              {habitItems.length > 0 && (
-                <span className="text-sm text-muted-foreground">
-                  {habitItems.filter((item) => item.completed).length} of {habitItems.length} done
-                </span>
-              )}
-            </div>
-            {habitItems.length ? (
-              <ul className="grid gap-2 sm:grid-cols-2">
-                {habitItems.map(({ habit, completed, detail }) => (
-                  <TodayHabit
-                    key={`${habit.id}:${completed}`}
-                    id={habit.id}
-                    name={habit.name}
+              </header>
+              <ul className="divide-y">
+                {otherTodayTasks.map((task) => (
+                  <WeekTaskItem
+                    key={task.id}
+                    task={{
+                      id: task.id,
+                      title: task.title,
+                      area: task.area,
+                      status: task.status,
+                      recurrence: task.recurrence,
+                      checklist: task.checklist,
+                      checklistResetDaily: task.checklistResetDaily,
+                      // An occurrence carries its own day; the checklist needs the first day.
+                      scheduledDate: startDates.get(task.id) ?? null,
+                      dueDate: task.dueDate,
+                      carriedOver: task.carriedOver,
+                    }}
                     date={date}
-                    completed={completed}
-                    detail={detail}
+                    today={date}
+                    dailyDoneIds={dailyChecklistDoneByDate[`${task.id}:${date}`] ?? []}
                   />
                 ))}
               </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">No habits to check off today.</p>
-            )}
-          </section>
-          <section id="today-weight" className="rounded-2xl border bg-card p-5 shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Scale aria-hidden="true" className="h-5 w-5" />
-                </span>
-                <div>
-                  <h2 className="text-xl font-bold tracking-tight">Today’s weight</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Record your measured weight in kilograms to track your progress.
-                  </p>
-                </div>
-              </div>
-              {latestWeight && (
-                <p className="rounded-full bg-primary/10 px-3 py-2 text-sm text-primary">
-                  {todayWeight ? 'Recorded today' : `Last recorded ${latestWeight.date}`}:{' '}
-                  <span className="font-bold tabular-nums">{latestWeight.value} kg</span>
-                </p>
-              )}
-            </div>
-            <ActionForm
-              key={todayWeight?.id ?? 'new'}
-              action={todayWeight ? changeWeightAction : addWeightAction}
-              submitLabel={todayWeight ? 'Update weight' : 'Save weight'}
-              className="mt-5 flex flex-wrap items-end gap-3 rounded-xl border bg-muted/30 p-4"
-            >
-              <input type="hidden" name="date" value={date} />
-              {todayWeight && (
-                <>
-                  <input type="hidden" name="id" value={todayWeight.id} />
-                  <input type="hidden" name="operation" value="edit" />
-                  <input type="hidden" name="note" value={todayWeight.note ?? ''} />
-                </>
-              )}
-              <label className="block w-full text-sm font-semibold sm:w-52">
-                Weight (kg)
-                <input
-                  type="number"
-                  name="value"
-                  step="0.1"
-                  min="20"
-                  max="500"
-                  required
-                  defaultValue={todayWeight?.value ?? ''}
-                  placeholder="e.g. 70.5"
-                  className="mt-1.5 min-h-11 w-full rounded-lg border bg-card px-3 text-sm font-normal"
-                />
-              </label>
-            </ActionForm>
-          </section>
+            </section>
+          )}
+        </div>
+        <div className="min-w-0 space-y-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <HabitList date={date} habits={habitItems} />
+          <WeightCard date={date} latest={weights[0] ?? null} />
+        </div>
+        <div className="min-w-0 space-y-5">
           {settings.nutritionEnabled && (
             <MealChecklist
               key={date}
@@ -449,101 +318,22 @@ export default async function TodayPage({
               )}
             />
           )}
-          <details
-            id="finish-your-day"
-            open={showFinish}
-            className="group scroll-mt-24 overflow-hidden rounded-2xl border bg-card"
-          >
-            <summary className="flex min-h-20 cursor-pointer list-none items-center gap-4 p-5 transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0 flex-1">
-                <span className="block text-xl font-bold tracking-tight">Finish your day</span>
-                <span className="mt-1 block text-sm text-muted-foreground">
-                  Journal for a moment, then look at tomorrow
-                </span>
-              </span>
-              <ChevronDown
-                aria-hidden="true"
-                className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
-              />
-            </summary>
-            <div className="space-y-6 border-t px-5 pb-5 pt-6">
-              <section aria-labelledby="today-note-heading">
-                <div className="mb-4 flex items-start gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary">
-                    <NotebookPen aria-hidden="true" className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <h3 id="today-note-heading" className="font-semibold">
-                      Today’s journal
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      Write as much or as little as you like. Your entry is private and appears in
-                      Journal.
-                    </p>
-                  </div>
-                </div>
-                {selected.some((task) => !['done', 'cancelled'].includes(task.status)) && (
-                  <p className="mb-4 rounded-xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground">
-                    Still open today:{' '}
-                    {selected
-                      .filter((task) => !['done', 'cancelled'].includes(task.status))
-                      .map((task) => task.title)
-                      .join(', ')}
-                    . You can keep, finish, or reschedule these in Today’s priorities.
-                  </p>
-                )}
-                <DailyNoteEditor date={date} initialContent={note?.content ?? ''} />
-              </section>
-              <section aria-labelledby="tomorrow-priorities-heading" className="border-t pt-5">
-                <div className="flex items-start gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary">
-                    <ListChecks aria-hidden="true" className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <h3 id="tomorrow-priorities-heading" className="font-semibold">
-                      Tomorrow’s priorities
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      Choose one useful task for {tomorrow}. Nothing is selected automatically.
-                    </p>
-                  </div>
-                </div>
-                {tomorrowSelected.length > 0 && (
-                  <ol className="mt-4 space-y-2">
-                    {tomorrowSelected.map((task, index) => (
-                      <li
-                        key={task.id}
-                        className="flex items-center gap-3 rounded-xl bg-muted/50 px-3 py-2 text-sm"
-                      >
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                          {index + 1}
-                        </span>
-                        <span className="min-w-0 break-words font-medium">{task.title}</span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-                {tomorrowChoices.length > 0 ? (
-                  <PriorityPicker
-                    date={tomorrow}
-                    choices={tomorrowChoices}
-                    occupied={[1, 2, 3].map(
-                      (rank) =>
-                        tomorrowSelected.find((task) => task.dailyPriority === rank)?.title ?? null,
-                    )}
-                    triggerLabel="Plan tomorrow"
-                  />
-                ) : (
-                  <Link
-                    href="/goals"
-                    className="android-secondary-action mt-4 inline-flex min-h-10 items-center text-sm font-medium text-primary underline"
-                  >
-                    Open tasks
-                  </Link>
-                )}
-              </section>
-            </div>
-          </details>
+          <FinishDay
+            open={params.finish === '1'}
+            date={date}
+            note={note?.content ?? ''}
+            stillOpen={openSelected.map((task) => task.title)}
+            tomorrow={tomorrow}
+            tomorrowTasks={tomorrowSelected}
+            tomorrowChoices={allTasks
+              .filter(
+                (task) =>
+                  !['done', 'cancelled'].includes(task.status) &&
+                  task.recurrence === 'once' &&
+                  !tomorrowSelected.includes(task),
+              )
+              .map(toChoice)}
+          />
         </div>
       </div>
     </div>
