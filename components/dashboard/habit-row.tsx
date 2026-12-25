@@ -12,6 +12,7 @@ import {
   weeklyQuotaAttainment,
   type CalendarDay,
 } from '@/lib/analytics/habit-month-progress';
+import { isEditableDate } from '@/lib/utils/editable-date';
 import type { SelectHabit } from '@/types';
 import type { RealtimeChange } from '@/components/providers/realtime-sync';
 
@@ -30,6 +31,7 @@ export const HabitRow = memo(
     const pendingRef = useRef(false);
     const [pendingDate, setPendingDate] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+
     useEffect(() => {
       if (pendingRef.current) return;
       const next = new Set(initialCompletedDates);
@@ -77,7 +79,7 @@ export const HabitRow = memo(
 
     const handleToggle = useCallback(
       async (date: string) => {
-        if (pendingRef.current || date !== today) return;
+        if (pendingRef.current || !isEditableDate(date, today)) return;
         pendingRef.current = true;
         setPendingDate(date);
         setError(null);
@@ -116,7 +118,7 @@ export const HabitRow = memo(
       <tr className="group hover:bg-primary/[0.025]">
         <th
           scope="row"
-          className="habit-grid-habit sticky left-0 z-10 w-32 min-w-32 max-w-32 border-b border-r bg-card px-2 py-2 text-left group-hover:bg-[#f7faff] min-[375px]:w-36 min-[375px]:min-w-36 min-[375px]:max-w-36 min-[420px]:w-40 min-[420px]:min-w-40 min-[420px]:max-w-40 sm:w-48 sm:min-w-48 sm:max-w-48 sm:border-r-0 sm:px-4 sm:py-3 dark:group-hover:bg-muted"
+          className="habit-grid-habit sticky left-0 z-10 w-36 min-w-36 max-w-36 border-b border-r bg-card px-2 py-2 text-left group-hover:bg-muted sm:w-56 sm:min-w-56 sm:max-w-56 sm:border-r-0 sm:px-4 sm:py-2.5"
         >
           <HabitNameTooltip
             name={habit.name}
@@ -130,7 +132,7 @@ export const HabitRow = memo(
             </span>
           )}
         </th>
-        <td className="habit-grid-goal w-14 min-w-14 border-b px-1 py-2 text-center text-xs font-semibold tabular-nums sm:w-20 sm:min-w-20 sm:px-2 sm:py-3 sm:text-sm">
+        <td className="habit-grid-goal w-20 min-w-20 border-b px-2 py-2.5 text-center text-sm tabular-nums max-sm:hidden">
           {flexible ? `${displayedRule?.schedule.split(':')[1]}/week` : progress.goal}
         </td>
         <td className="habit-grid-progress w-24 min-w-24 border-b px-2 py-2 sm:w-28 sm:min-w-28 sm:py-3">
@@ -138,11 +140,11 @@ export const HabitRow = memo(
             <span className="text-xs font-semibold sm:text-sm">
               {displayedProgress.completed} / {displayedProgress.goal}
             </span>
-            <span className="text-[11px] text-muted-foreground sm:text-xs">
+            <span className="text-xs text-muted-foreground max-sm:hidden">
               {displayedProgress.percentage}%
             </span>
           </div>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-track">
             <div
               className="h-full rounded-full bg-primary transition-[width] duration-200"
               style={{ width: `${displayedProgress.percentage}%` }}
@@ -158,10 +160,8 @@ export const HabitRow = memo(
               date={day.date}
               isCompleted={completedDates.has(day.date)}
               isToday={day.date === today}
-              isPast={day.date < today}
-              isFuture={day.date > today}
               isEligible={isEligible}
-              isReadOnly={habit.archived || !isEligible}
+              isEditable={isEligible && !habit.archived && isEditableDate(day.date, today)}
               isPending={pendingDate === day.date}
               isBusy={pendingDate !== null}
               onToggle={handleToggle}

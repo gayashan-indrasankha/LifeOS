@@ -55,7 +55,7 @@ export function HabitNameTooltip({
     <span className="flex min-w-0 items-center gap-2.5" onMouseEnter={show} onMouseLeave={hideSoon}>
       <span
         aria-hidden="true"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+        className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary max-sm:hidden"
       >
         {icon || <CircleDot className="h-4 w-4" />}
       </span>
@@ -65,7 +65,7 @@ export function HabitNameTooltip({
         aria-describedby={position ? id : undefined}
         onFocus={show}
         onBlur={() => setPosition(null)}
-        className="block min-w-0 truncate rounded-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="line-clamp-2 min-w-0 break-words rounded-sm font-medium leading-snug focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         {name}
         {archived ? ' (Archived)' : ''}

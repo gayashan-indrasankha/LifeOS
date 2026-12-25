@@ -1,4 +1,4 @@
-import { ChevronDown, Plus, UtensilsCrossed } from 'lucide-react';
+import { ChevronDown, Plus } from 'lucide-react';
 import type { mealTemplates } from '@/lib/db/schema';
 import { saveMealTemplateAction, setNutritionEnabledAction } from '@/lib/actions/nutrition-actions';
 import { ActionForm } from '@/components/life/action-form';
@@ -21,7 +21,7 @@ function MealEditor({ meal }: { meal: Meal | null }) {
           maxLength={100}
           defaultValue={meal?.name ?? ''}
           placeholder="Breakfast"
-          className="mt-1.5 min-h-11 w-full rounded-lg border bg-background px-3 font-normal"
+          className="field mt-1.5"
         />
       </label>
       <label className="text-sm font-medium sm:col-span-1 lg:col-span-2">
@@ -30,7 +30,7 @@ function MealEditor({ meal }: { meal: Meal | null }) {
           name="preferredTime"
           type="time"
           defaultValue={meal?.preferredTime ?? ''}
-          className="mt-1.5 min-h-11 w-full rounded-lg border bg-background px-3 font-normal"
+          className="field mt-1.5"
         />
       </label>
       <label className="text-sm font-medium sm:col-span-2 lg:col-span-4">
@@ -40,7 +40,7 @@ function MealEditor({ meal }: { meal: Meal | null }) {
           rows={2}
           maxLength={500}
           defaultValue={meal?.notes ?? ''}
-          className="mt-1.5 w-full rounded-lg border bg-background p-3 font-normal"
+          className="field mt-1.5"
         />
       </label>
       <label className="text-sm font-medium">
@@ -51,7 +51,7 @@ function MealEditor({ meal }: { meal: Meal | null }) {
           min={0}
           max={6000}
           defaultValue={meal?.plannedCalories ?? ''}
-          className="mt-1.5 min-h-11 w-full rounded-lg border bg-background px-3 font-normal"
+          className="field mt-1.5"
         />
       </label>
       <label className="text-sm font-medium">
@@ -62,7 +62,7 @@ function MealEditor({ meal }: { meal: Meal | null }) {
           min={0}
           max={400}
           defaultValue={meal?.plannedProtein ?? ''}
-          className="mt-1.5 min-h-11 w-full rounded-lg border bg-background px-3 font-normal"
+          className="field mt-1.5"
         />
       </label>
       <label className="text-sm font-medium">
@@ -73,7 +73,7 @@ function MealEditor({ meal }: { meal: Meal | null }) {
           min={0}
           max={1000}
           defaultValue={meal?.plannedCarbs ?? ''}
-          className="mt-1.5 min-h-11 w-full rounded-lg border bg-background px-3 font-normal"
+          className="field mt-1.5"
         />
       </label>
       <label className="text-sm font-medium">
@@ -84,7 +84,7 @@ function MealEditor({ meal }: { meal: Meal | null }) {
           min={0}
           max={500}
           defaultValue={meal?.plannedFat ?? ''}
-          className="mt-1.5 min-h-11 w-full rounded-lg border bg-background px-3 font-normal"
+          className="field mt-1.5"
         />
       </label>
       <label className="flex items-center gap-2 text-sm font-medium sm:col-span-2 lg:col-span-4">
@@ -99,16 +99,13 @@ export function NutritionSettings({ enabled, meals }: { enabled: boolean; meals:
   return (
     <section
       aria-label="Optional meal checklist"
-      className="overflow-hidden rounded-2xl border bg-card shadow-sm"
+      className="overflow-hidden rounded-2xl border bg-card"
     >
-      <div className="android-nutrition-header flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
-        <div className="android-copy-intro flex min-w-0 flex-1 items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <UtensilsCrossed aria-hidden="true" className="h-5 w-5" />
-          </span>
+      <div className="flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
+        <div className="flex min-w-0 flex-1 basis-full sm:basis-0 items-start gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-bold tracking-tight">Optional meal checklist</h2>
+              <h2 className="text-lg font-semibold tracking-tight">Meal checklist</h2>
               <span
                 className={`rounded-full px-2.5 py-1 text-xs font-semibold ${enabled ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}
               >
@@ -116,15 +113,8 @@ export function NutritionSettings({ enabled, meals }: { enabled: boolean; meals:
               </span>
             </div>
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              <span className="android-standard-copy">
-                Plan a few meals here. On Today, mark whether you ate each meal as planned or ate
-                something else. You can leave that question unanswered and enter actual amounts
-                separately on Today. Planned nutrition values are references, not amounts you ate.
-              </span>
-              <span className="android-mobile-copy">
-                Plan meals here, then mark each one as planned, changed, or missed on Today. Log
-                actual amounts separately when you have them; planned values are only a guide.
-              </span>
+              Plan meals here, then mark each one as planned, changed, or missed on Today. Log
+              actual amounts separately when you have them; planned values are only a guide.
             </p>
           </div>
         </div>
@@ -132,7 +122,7 @@ export function NutritionSettings({ enabled, meals }: { enabled: boolean; meals:
           action={setNutritionEnabledAction}
           submitLabel={enabled ? 'Pause checklist' : 'Enable checklist'}
           buttonVariant={enabled ? 'secondary' : 'primary'}
-          className="shrink-0"
+          className="w-full shrink-0 sm:w-auto [&>button]:w-full"
         >
           <input type="hidden" name="enabled" value={String(!enabled)} />
         </ActionForm>

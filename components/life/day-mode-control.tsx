@@ -3,7 +3,8 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
-import { setDayModeAction } from '@/lib/actions/life-actions';
+import { setDayModeAction } from '@/lib/actions/priority-actions';
+import { Button } from '@/components/ui/button';
 
 type DayMode = 'normal' | 'reduced' | 'minimum';
 
@@ -48,7 +49,7 @@ export function DayModeControl({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3 sm:px-5">
       <div>
         <p className="text-sm font-semibold">
           {showingLess ? 'Showing less today' : 'Too much on your plate?'}
@@ -61,15 +62,10 @@ export function DayModeControl({
             : 'Show just one focus task. Your other tasks stay saved.'}
         </p>
       </div>
-      <button
-        type="button"
-        disabled={pending}
-        onClick={toggle}
-        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
-      >
+      <Button type="button" variant="outline" disabled={pending} onClick={toggle}>
         {pending && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
         {showingLess ? 'Show full day' : 'Show less today'}
-      </button>
+      </Button>
       {error && (
         <p role="alert" className="w-full text-sm text-destructive">
           {error}

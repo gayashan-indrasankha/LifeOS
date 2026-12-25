@@ -1,18 +1,22 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BrandLogo } from '@/components/layout/brand-logo';
 import { Button } from '@/components/ui/button';
-import { Activity } from 'lucide-react';
+
+export const metadata: Metadata = { title: 'Page not found' };
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 text-center">
-      <Activity className="h-12 w-12 text-muted-foreground" />
-      <div>
-        <h1 className="text-4xl font-bold">404</h1>
-        <p className="mt-2 text-muted-foreground">This page could not be found.</p>
-      </div>
+    <main className="mx-auto flex min-h-screen max-w-md flex-col items-start justify-center gap-4 px-4">
+      <BrandLogo className="h-10 w-40" />
+      <h1 className="mt-4 text-3xl font-bold tracking-tight">Page not found</h1>
+      <p className="text-muted-foreground">
+        The address may be mistyped, or the page may have moved.
+      </p>
+      {/* The start page sends signed-in visitors on to their dashboard. */}
       <Button asChild>
-        <Link href="/dashboard">Go to Dashboard</Link>
+        <Link href="/">Go to LifeOS</Link>
       </Button>
-    </div>
+    </main>
   );
 }

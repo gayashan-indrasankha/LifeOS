@@ -14,13 +14,17 @@
   --secondary: #eef3ff;
   --secondary-foreground: #173baf;
   --muted: #f1f4fa;
-  --muted-foreground: #647087;
+  --muted-foreground: #5a657b;
   --accent: #eaf0ff;
   --accent-foreground: #123cae;
-  --destructive: oklch(0.58 0.2 25);
+  --destructive: oklch(0.52 0.2 25);
   --destructive-foreground: oklch(0.99 0 0);
   --border: #e1e7f1;
-  --input: var(--border);
+  /* Field outlines carry meaning, so they need 3:1 against the card. */
+  --input: #8a94a8;
+  --success: oklch(0.47 0.12 155);
+  --warning: oklch(0.52 0.12 65);
+  --track: #dfe6f3;
   --ring: var(--primary);
   --radius: 0.75rem;
 }
@@ -43,12 +47,15 @@
   --destructive: oklch(0.66 0.18 25);
   --destructive-foreground: oklch(0.17 0 0);
   --border: oklch(0.34 0.02 255);
-  --input: var(--border);
+  --input: oklch(0.53 0.02 255);
+  --success: oklch(0.78 0.14 155);
+  --warning: oklch(0.8 0.13 75);
+  --track: oklch(0.32 0.02 255);
   --ring: var(--primary);
 }
 
 @theme inline {
-  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -68,6 +75,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-track: var(--track);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -87,37 +97,33 @@
   textarea {
     font: inherit;
   }
+  :is(input[type='checkbox'], input[type='radio']) {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+    accent-color: var(--primary);
+  }
   :is(a, button, input, select, textarea, summary):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 }
 
-.analytics-card {
-  overflow: hidden;
-  border-color: #dce4f1;
-  border-radius: 10px;
-  box-shadow: 0 6px 20px rgba(15, 43, 96, 0.06);
-}
-.analytics-band {
-  background: #1043d6;
-  color: white;
-  padding: 12px 16px;
-}
-.analytics-card [data-slot='card-header'] {
-  background: #1043d6;
-  color: white;
-  padding: 13px 16px;
-}
-.analytics-card [data-slot='card-title'] {
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 1.1;
-  text-transform: uppercase;
-  letter-spacing: 0.035em;
-}
-.analytics-card [data-slot='card-content'] {
-  padding: 16px;
+@layer components {
+  /* One look for every native input, select and textarea. 16px text on phones
+     stops iOS from zooming in when a field gets focus. */
+  .field {
+    @apply block min-h-11 w-full rounded-lg border border-input bg-card px-3 text-base font-normal text-foreground transition-colors placeholder:text-muted-foreground/80 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10 sm:text-sm;
+  }
+  .field[aria-invalid='true'] {
+    @apply border-destructive;
+  }
+  textarea.field {
+    @apply py-2.5 leading-relaxed;
+  }
+  .field-label {
+    @apply block space-y-1.5 text-sm font-medium;
+  }
 }
 
 .themed-scrollbar {
@@ -148,179 +154,39 @@
   outline-offset: -2px;
 }
 
-.android-mobile-copy {
-  display: none;
-}
-
 @media (max-width: 639px) {
-  .lifeos-android .android-progress-stat-label {
-    display: block;
-    line-height: 1.15;
-  }
-
-  .lifeos-android .android-standard-copy {
-    display: none;
-  }
-
-  .lifeos-android .android-mobile-copy {
-    display: inline;
-  }
-
-  .lifeos-android :is(.android-learn-section, .android-learn-grid, .android-learn-card) {
+  :is(.android-learn-section, .android-learn-grid, .android-learn-card) {
     min-width: 0;
     max-width: 100%;
   }
-
-  .lifeos-android .android-learn-grid {
+  .android-learn-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .lifeos-android .android-evidence-scroll {
+  .android-evidence-scroll {
     width: 100%;
-    max-width: 100%;
     overscroll-behavior-x: contain;
   }
-
-  .lifeos-android .android-copy-intro {
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr);
-    align-items: start;
-    column-gap: 12px;
-    row-gap: 10px;
-  }
-
-  .lifeos-android .android-copy-intro > div {
-    display: contents;
-  }
-
-  .lifeos-android .android-copy-intro > div > :first-child {
-    grid-column: 2;
-    min-width: 0;
-  }
-
-  .lifeos-android .android-copy-intro > div > p {
-    grid-column: 1 / -1;
-    margin-top: 0;
-  }
-
-  .lifeos-android .android-nutrition-header {
+  .android-review-heading {
     flex-direction: column;
     align-items: stretch;
   }
-
-  .lifeos-android .android-nutrition-header > :is(.android-copy-intro, form),
-  .lifeos-android .android-nutrition-header > form button {
-    width: 100%;
-  }
-
-  .lifeos-android .android-nutrition-header > form button {
-    min-height: 44px;
-  }
-
-  .lifeos-android .android-meal-heading {
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    align-items: start;
-    column-gap: 12px;
-    row-gap: 8px;
-  }
-
-  .lifeos-android .android-meal-heading > div {
-    display: contents;
-  }
-
-  .lifeos-android .android-meal-heading > div > h3 {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .lifeos-android .android-meal-heading > span:last-child {
-    grid-column: 2;
-    grid-row: 2;
-    justify-self: start;
-  }
-
-  .lifeos-android .android-meal-heading > div > p {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    margin-top: 0;
-    font-size: 13px;
-    line-height: 1.5;
-  }
-
-  .lifeos-android .android-meal-choices {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .lifeos-android .android-meal-choices > button {
-    min-width: 0;
-    min-height: 44px;
-  }
-
-  .lifeos-android .android-meal-choices > button:last-child {
-    grid-column: 1 / -1;
-  }
-
-  .lifeos-android .android-primary-action,
-  .lifeos-android .android-secondary-action {
+  .android-secondary-action {
     display: inline-flex;
     width: 100%;
-    min-height: 48px;
+    min-height: 44px;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 10px 16px;
-    border-radius: 12px;
-    text-align: center;
-    text-decoration: none;
-  }
-
-  .lifeos-android .android-primary-action {
-    border: 1px solid var(--primary);
-    background: var(--primary);
-    color: var(--primary-foreground);
-    box-shadow: 0 3px 8px color-mix(in oklab, var(--primary) 18%, transparent);
-  }
-
-  .lifeos-android .android-secondary-action {
     border: 1px solid var(--border);
+    border-radius: 0.75rem;
     background: var(--card);
-    color: var(--primary);
-  }
-
-  .lifeos-android :is(.android-primary-action, .android-secondary-action):hover {
-    text-decoration: none;
-  }
-
-  .lifeos-android .android-review-heading {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .lifeos-android .android-week-nav {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .lifeos-android .android-week-nav > a {
-    min-height: 48px;
-    min-width: 0;
-    padding: 10px 8px;
-    font-size: 13px;
-    white-space: nowrap;
-  }
-
-  .lifeos-android .android-week-nav > a:nth-child(2) {
-    grid-column: 1 / -1;
-    grid-row: 1;
   }
 }
 
 @media (max-width: 639px) {
   .habit-grid-scroll {
-    --habit-column-width: clamp(6.25rem, 32vw, 9rem);
-    --goal-column-width: clamp(3.125rem, 13vw, 3.5rem);
-    --progress-column-width: clamp(5rem, 24vw, 6rem);
+    --habit-column-width: clamp(8.5rem, 42vw, 11rem);
+    --progress-column-width: clamp(4.5rem, 22vw, 5.5rem);
   }
 
   .habit-grid-scroll :is([data-fixed-column='habit'], .habit-grid-habit) {
@@ -329,19 +195,9 @@
     max-width: var(--habit-column-width);
   }
 
-  .habit-grid-scroll .habit-grid-goal {
-    position: sticky;
-    left: var(--habit-column-width);
-    width: var(--goal-column-width);
-    min-width: var(--goal-column-width);
-    max-width: var(--goal-column-width);
-    background: var(--card);
-    z-index: 10;
-  }
-
   .habit-grid-scroll .habit-grid-progress {
     position: sticky;
-    left: calc(var(--habit-column-width) + var(--goal-column-width));
+    left: var(--habit-column-width);
     width: var(--progress-column-width);
     min-width: var(--progress-column-width);
     max-width: var(--progress-column-width);
@@ -349,8 +205,7 @@
     z-index: 10;
   }
 
-  .habit-grid-scroll thead :is(.habit-grid-goal, .habit-grid-progress) {
-    background: var(--primary);
+  .habit-grid-scroll thead .habit-grid-progress {
     z-index: 20;
   }
 
@@ -361,11 +216,15 @@
   }
 }
 
-.mobile-nav-scroll {
-  scrollbar-width: none;
+@keyframes surface-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
 }
-.mobile-nav-scroll::-webkit-scrollbar {
-  display: none;
+
+.surface-in {
+  animation: surface-in 160ms ease-out;
 }
 
 @keyframes habit-tooltip-appear {
@@ -381,132 +240,6 @@
   animation: habit-tooltip-appear 150ms ease-out;
 }
 
-.evidence-help {
-  width: min(100%, 36rem);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  background: var(--card);
-  transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
-}
-.evidence-help:hover,
-.evidence-help[open] {
-  border-color: color-mix(in oklab, var(--primary) 28%, var(--border));
-}
-.evidence-help[open] {
-  box-shadow: 0 4px 16px color-mix(in oklab, var(--foreground) 5%, transparent);
-}
-.evidence-section-heading {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  letter-spacing: -0.02em;
-}
-.evidence-section-heading::after {
-  height: 1px;
-  flex: 1;
-  background: var(--border);
-  content: '';
-}
-.evidence-help-trigger {
-  display: flex;
-  min-height: 3rem;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.65rem 0.9rem;
-  cursor: pointer;
-  list-style: none;
-  color: var(--foreground);
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.35;
-  transition: background-color 150ms ease;
-}
-.evidence-help-trigger:hover,
-.evidence-help[open] > .evidence-help-trigger {
-  background: color-mix(in oklab, var(--primary) 5%, var(--card));
-}
-.evidence-help[open] > .evidence-help-trigger {
-  border-bottom: 1px solid var(--border);
-}
-.evidence-help-trigger::-webkit-details-marker,
-.evidence-action-trigger::-webkit-details-marker {
-  display: none;
-}
-.evidence-help-trigger::marker {
-  content: '';
-}
-.evidence-help-trigger::before {
-  display: grid;
-  width: 1.625rem;
-  height: 1.625rem;
-  flex: none;
-  place-items: center;
-  border-radius: 0.5rem;
-  background: color-mix(in oklab, var(--primary) 9%, var(--card));
-  color: var(--primary);
-  content: 'i';
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-.evidence-help-trigger::after {
-  display: grid;
-  width: 1.625rem;
-  height: 1.625rem;
-  flex: none;
-  place-items: center;
-  margin-left: auto;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  background: var(--card);
-  color: var(--primary);
-  content: '+';
-  font-size: 1.125rem;
-  font-weight: 400;
-  line-height: 1;
-}
-.evidence-help[open] > .evidence-help-trigger::after {
-  content: '−';
-}
-.evidence-action-trigger::after {
-  width: 0.45rem;
-  height: 0.45rem;
-  margin: -0.2rem 0 0 0.75rem;
-  border-right: 1.8px solid currentColor;
-  border-bottom: 1.8px solid currentColor;
-  content: '';
-  transform: rotate(45deg);
-  transition: transform 150ms ease;
-}
-details[open] > .evidence-action-trigger::after {
-  transform: rotate(225deg);
-}
-.evidence-help > p {
-  margin: 0;
-  padding: 0.9rem 1rem 1rem;
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
-  line-height: 1.6;
-}
-.evidence-page :is(#interviews, #english, #weight) > details:not([open]) {
-  display: inline-block;
-  width: fit-content;
-  max-width: 100%;
-  margin-right: 0.5rem;
-  vertical-align: top;
-}
-.evidence-page :is(#interviews, #english, #weight) > details + details {
-  margin-block-start: 0;
-}
-.evidence-page :is(#interviews, #english, #weight) > details[open] {
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: 0.875rem;
-  background: color-mix(in oklab, var(--muted) 25%, var(--card));
-}
-
 .lifeos-android header.sticky {
   background: var(--card);
   -webkit-backdrop-filter: none;
@@ -519,6 +252,7 @@ details[open] > .evidence-action-trigger::after {
   *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    /* A short duration would still start transitions, and scripts would measure old sizes. */
+    transition: none !important;
   }
 }

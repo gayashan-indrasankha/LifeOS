@@ -1,26 +1,14 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import type { CompletionStats, DailyProgress, WeeklySummary } from '@/types';
 
-const DailyLineChart = dynamic(() =>
-  import('@/components/analytics/daily-line-chart').then((module) => module.DailyLineChart),
+const loading = () => <div aria-hidden="true" className="h-52 animate-pulse rounded-lg bg-muted" />;
+
+export const LazyDailyLineChart = dynamic(
+  () => import('@/components/analytics/daily-line-chart').then((module) => module.DailyLineChart),
+  { loading },
 );
-const WeeklyBarChart = dynamic(() =>
-  import('@/components/analytics/weekly-bar-chart').then((module) => module.WeeklyBarChart),
+export const LazyWeeklyBarChart = dynamic(
+  () => import('@/components/analytics/weekly-bar-chart').then((module) => module.WeeklyBarChart),
+  { loading },
 );
-const CompletionDonut = dynamic(() =>
-  import('@/components/analytics/completion-donut').then((module) => module.CompletionDonut),
-);
-
-export function LazyDailyLineChart({ data }: { data: DailyProgress[] }) {
-  return <DailyLineChart data={data} />;
-}
-
-export function LazyWeeklyBarChart({ data }: { data: WeeklySummary[] }) {
-  return <WeeklyBarChart data={data} />;
-}
-
-export function LazyCompletionDonut({ stats }: { stats: CompletionStats }) {
-  return <CompletionDonut stats={stats} />;
-}

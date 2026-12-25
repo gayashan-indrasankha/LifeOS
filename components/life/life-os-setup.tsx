@@ -3,16 +3,20 @@
 import { useActionState, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { applyLifeTemplateAction, previewLifeTemplateAction } from '@/lib/actions/template-actions';
-import type { LifeActionState } from '@/lib/actions/life-actions';
+import type { LifeActionState } from '@/lib/actions/shared';
+import { PageHeader } from '@/components/shared/page-header';
+import { runAction } from '@/components/shared/run-action';
+import { Button } from '@/components/ui/button';
 import { sectionLabels } from '@/lib/life-os/preset';
+import { formatDay } from '@/components/shared/format-day';
 import type { Plan } from '@/lib/life-os/install';
 
 const sectionDetails: Record<keyof typeof sectionLabels, string> = {
-  university: 'An education goal, five editable subjects, starter tasks and a study habit.',
+  university: 'An education goal, five starter tasks and a study habit.',
   industry: 'A project goal and milestones you can assign to days in Week.',
   career: 'Software Engineering and AI Engineering goals, projects and milestones.',
-  interview: 'SE and AI topic starters for recording real practice in Evidence.',
-  english: 'A speaking goal and habit; record actual practice in Evidence.',
+  interview: 'A goal and three starter tasks. Record your practice in Career.',
+  english: 'A speaking goal and habit. Record your practice in Career.',
   fitness: 'A weight goal and gym and weigh-in habits; record measurements on Today.',
   nutrition: 'Six blank meal slots to plan in Settings and log on Today.',
   recovery: 'Reading, meditation, sleep and attention routines.',
@@ -26,7 +30,7 @@ export function LifeOsSetup() {
   const [pending, startTransition] = useTransition();
   const [state, installAction, installing] = useActionState(
     async (previous: LifeActionState, form: FormData) => {
-      const outcome = await applyLifeTemplateAction(previous, form);
+      const outcome = await runAction(() => applyLifeTemplateAction(previous, form));
       if (outcome.success) {
         setInstalledNeedsInput(plan?.needsInput ?? []);
         setPlan(null);
@@ -46,7 +50,7 @@ export function LifeOsSetup() {
     if (!valid) return;
     const data = new FormData(form);
     startTransition(async () => {
-      const result = await previewLifeTemplateAction(data);
+      const result = await runAction(() => previewLifeTemplateAction(data));
       setPlan(result.plan ?? null);
       setPreviewError(result.error ?? null);
     });
@@ -65,20 +69,11 @@ export function LifeOsSetup() {
     plan?.items.filter((item) => item.status === status).length ?? 0;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <header className="space-y-2">
-        <p className="text-xs font-bold uppercase tracking-widest text-primary">Optional setup</p>
-        <h1 className="text-3xl font-bold tracking-tight">Set up my LifeOS</h1>
-        <p className="text-sm font-semibold">Preset: Personal plan</p>
-        <p className="text-sm text-muted-foreground">
-          Choose sections, preview the starter goals, tasks and habits, then install. Add real
-          dates, meals and measurements as you go. Existing and customized records remain intact.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Monthly insights builds from your recorded activity, so setup does not create a review or
-          any completed entries.
-        </p>
-      </header>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title="Starter plan"
+        description="Pick the areas you want. You see every goal, task and habit before anything is added, and what you already have stays as it is."
+      />
       <form
         ref={formRef}
         action={installAction}
@@ -90,7 +85,7 @@ export function LifeOsSetup() {
         }}
         className="space-y-6"
       >
-        <section className="rounded-2xl border bg-card p-5 space-y-4">
+        <section className="rounded-2xl border bg-card p-4 sm:p-6 space-y-4">
           <h2 className="text-xl font-semibold">Choose sections</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {(Object.entries(sectionLabels) as [keyof typeof sectionLabels, string][]).map(
@@ -104,7 +99,7 @@ export function LifeOsSetup() {
                     name="section"
                     value={value}
                     defaultChecked
-                    className="mt-1 h-5 w-5 accent-primary"
+                    className="mt-0.5"
                   />
                   <span>
                     <strong className="block">{label}</strong>
@@ -114,14 +109,9 @@ export function LifeOsSetup() {
               ),
             )}
           </div>
-          <button
-            type="button"
-            onClick={preview}
-            disabled={pending}
-            className="min-h-11 rounded-lg bg-primary px-5 font-semibold text-primary-foreground disabled:opacity-60"
-          >
-            {pending ? 'Checking...' : 'Preview changes'}
-          </button>
+          <Button type="button" onClick={preview} disabled={pending}>
+            {pending ? 'Checking…' : 'Preview changes'}
+          </Button>
           {previewError && (
             <p role="alert" className="text-sm text-destructive">
               {previewError}
@@ -129,12 +119,14 @@ export function LifeOsSetup() {
           )}
         </section>
         {plan && (
-          <section className="rounded-2xl border bg-card p-5 space-y-5" aria-label="Setup preview">
+          <section
+            className="rounded-2xl border bg-card p-4 sm:p-6 space-y-5"
+            aria-label="Setup preview"
+          >
             <div>
-              <h2 className="text-xl font-semibold">Review proposed changes</h2>
+              <h2 className="text-xl font-semibold">What will be added</h2>
               <p className="text-sm text-muted-foreground">
-                Starting {plan.today}. Preview is read only and checks your current records.
-                Installation checks again inside a transaction.
+                Starts {formatDay(plan.today)}. Nothing is added until you confirm below.
               </p>
             </div>
             <div className="flex flex-wrap gap-2 text-sm" aria-label="Preview counts">
@@ -143,8 +135,8 @@ export function LifeOsSetup() {
               <span className="rounded-full bg-muted px-3 py-1">
                 {count('archived') + count('deleted')} archived or removed
               </span>
-              <span className="rounded-full bg-amber-100 px-3 py-1 text-amber-900 dark:bg-amber-900 dark:text-amber-100">
-                {count('duplicate') + count('conflict')} needs review
+              <span className="rounded-full bg-warning/10 px-3 py-1 text-warning">
+                {count('duplicate') + count('conflict')} to review
               </span>
             </div>
             {grouped.map((group) => (
@@ -187,25 +179,12 @@ export function LifeOsSetup() {
               </ul>
             </div>
             <label className="flex items-start gap-3 text-sm">
-              <input
-                type="checkbox"
-                name="confirm"
-                value="yes"
-                required
-                className="mt-1 h-5 w-5 accent-primary"
-              />
-              <span>
-                I reviewed this preview and want to add the new items in my selected sections.
-                Existing, archived, removed, duplicate and conflicting items will be kept as shown.
-              </span>
+              <input type="checkbox" name="confirm" value="yes" required className="mt-0.5" />
+              <span>Add the new items above. Everything I already have stays unchanged.</span>
             </label>
-            <button
-              type="submit"
-              disabled={installing}
-              className="min-h-11 rounded-lg bg-primary px-5 font-semibold text-primary-foreground disabled:opacity-60"
-            >
-              {installing ? 'Installing...' : 'Install selected setup'}
-            </button>
+            <Button type="submit" disabled={installing}>
+              {installing ? 'Adding…' : 'Add to my LifeOS'}
+            </Button>
           </section>
         )}
         {state.error && (
@@ -221,15 +200,12 @@ export function LifeOsSetup() {
             <h2 className="text-lg font-semibold">Your plan is ready to use</h2>
             <p>{state.success}</p>
             <p>
-              Start in Week by assigning starter tasks to days. On Today, choose priorities and
-              record habits, meals and weight as they happen.
+              A few first tasks may already be on Today. Give the others a day in Week when you are
+              ready for them.
             </p>
-            <Link
-              href="/today"
-              className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground"
-            >
-              Open Today
-            </Link>
+            <Button asChild>
+              <Link href="/today">Open Today</Link>
+            </Button>
             {installedNeedsInput.length > 0 && (
               <details className="rounded-lg border p-3">
                 <summary className="cursor-pointer font-semibold">
@@ -242,10 +218,6 @@ export function LifeOsSetup() {
                 </ul>
               </details>
             )}
-            <p className="text-xs text-muted-foreground">
-              You can use the plan now. Add real subjects, deadlines, and quantities when you know
-              them.
-            </p>
           </div>
         )}
       </form>

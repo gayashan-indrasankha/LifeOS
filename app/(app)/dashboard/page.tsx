@@ -10,18 +10,22 @@ import { MonthNavigator } from '@/components/layout/month-navigator';
 import { HabitGrid } from '@/components/dashboard/habit-grid';
 import { AnalyticsPanel } from '@/components/dashboard/analytics-panel';
 import { HomeWeightCard } from '@/components/dashboard/home-weight-card';
-import { GridSkeleton } from '@/components/shared/loading-skeleton';
+import { AnalyticsCard } from '@/components/dashboard/analytics-card';
+import { NotesPreview } from '@/components/dashboard/notes-preview';
+import { WelcomeCard } from '@/components/dashboard/welcome-card';
+import { PageHeader } from '@/components/shared/page-header';
 import { getGoals } from '@/lib/dal/life';
 import { weightTrend } from '@/lib/evidence/summary';
 import { normalizeLifeArea } from '@/lib/life-areas';
 import { addCalendarDays } from '@/lib/planning/time-blocks';
 import { db } from '@/lib/db';
-import { metricEntries } from '@/lib/db/schema';
+import { metricEntries, tasks } from '@/lib/db/schema';
 import { and, desc, eq, gte, lte } from 'drizzle-orm';
 import {
   getDaysInMonth,
   getTodayInTimezone,
   currentYearMonth,
+  formatMonthLabel,
   parseYearMonth,
   toDateString,
   isValidYearMonth,
@@ -37,10 +41,11 @@ interface DashboardPageProps {
   searchParams: Promise<{ month?: string }>;
 }
 
-export const metadata = { title: 'Home | LifeOS' };
+export const metadata = { title: 'Dashboard' };
 
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
-  const userId = (await requireUser()).id;
+  const user = await requireUser();
+  const userId = user.id;
   const settings = await getUserSettings(userId);
 
   const params = await searchParams;
@@ -128,68 +133,89 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   );
 
   const stats = calculateCompletionRate(habits, entries, daysInMonth, today);
-  const streaks = calculateStreaks(streakEntries, streakCutoff);
+  const streaks = calculateStreaks(streakEntries, streakCutoff, allHabits);
+
+  // Nothing recorded yet: show how to start instead of a page of empty charts.
+  const isNewAccount =
+    !allHabits.length && !goals.length && !latestWeight.length && !(await hasTasks(user.id));
+  if (isNewAccount) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Dashboard" />
+        <WelcomeCard name={user.name?.split(' ')[0] || null} />
+      </div>
+    );
+  }
+
+  const hasUnknownSchedules = habits.some((habit) =>
+    habit.scheduleRevisions.some((revision) => revision.source === 'legacy'),
+  );
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-[.15em] text-primary">
-            Build better, every day
-          </p>
-          <h1 className="text-3xl font-extrabold tracking-tight">LifeOS</h1>
-          <p className="text-sm text-muted-foreground">Your monthly progress at a glance.</p>
-          {habits.some((habit) =>
-            habit.scheduleRevisions.some((revision) => revision.source === 'legacy'),
-          ) && (
-            <p className="text-xs text-muted-foreground">
-              Older completions remain visible; schedule obligations before the legacy baseline are
-              unknown.
-            </p>
-          )}
-        </div>
+      <PageHeader title="Dashboard" description="Your habits and progress this month.">
         <Suspense fallback={null}>
-          <MonthNavigator currentMonth={selectedMonth} timezone={settings.timezone} />
-        </Suspense>
-      </div>
-
-      <div className="space-y-6">
-        <Suspense fallback={<GridSkeleton />}>
-          <HabitGrid
-            habits={habits}
-            entries={entries}
-            days={calendarDays}
-            today={toDateString(today)}
-            timezone={settings.timezone}
-            clockStartedAt={serverNow().toISOString()}
-            weekStartsOn={settings.weekStartsOn}
+          <MonthNavigator
+            currentMonth={selectedMonth}
+            todayMonth={currentYearMonth(settings.timezone)}
           />
         </Suspense>
+      </PageHeader>
 
-        <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-muted" />}>
-          <AnalyticsPanel
-            habits={habits}
-            entries={entries}
-            weeklyHabits={allHabits}
-            weeklyEntries={weeklyEntries}
-            weeklyCutoff={streakCutoff}
-            weekStartsOn={settings.weekStartsOn}
-            daysInMonth={daysInMonth}
-            today={today}
-            stats={stats}
-            currentStreak={streaks.current}
-            bestStreak={streaks.best}
-            streakCutoff={streakCutoff}
-            note={todayNote?.content ?? ''}
-          />
-        </Suspense>
-        <HomeWeightCard
-          points={weightPoints}
-          latest={latestWeight[0] ?? null}
-          target={fitnessGoal?.targetValue ?? null}
-          today={todayStr}
+      <HabitGrid
+        habits={habits}
+        entries={entries}
+        days={calendarDays}
+        today={todayStr}
+        timezone={settings.timezone}
+        clockStartedAt={serverNow().toISOString()}
+        weekStartsOn={settings.weekStartsOn}
+      />
+      {hasUnknownSchedules && (
+        <p className="text-sm text-muted-foreground">
+          Some habits have check-ins from before their schedule was saved. Those days are shown but
+          do not count towards your rates.
+        </p>
+      )}
+
+      {allHabits.length > 0 && (
+        <AnalyticsPanel
+          habits={habits}
+          entries={entries}
+          weeklyHabits={allHabits}
+          weeklyEntries={weeklyEntries}
+          weeklyCutoff={streakCutoff}
+          weekStartsOn={settings.weekStartsOn}
+          daysInMonth={daysInMonth}
+          today={today}
+          stats={stats}
+          currentStreak={streaks.current}
+          bestStreak={streaks.best}
+          monthLabel={formatMonthLabel(selectedMonth)}
         />
+      )}
+      <div className="grid min-w-0 gap-4 lg:grid-cols-3">
+        <AnalyticsCard title="Journal">
+          <NotesPreview content={todayNote?.content ?? ''} />
+        </AnalyticsCard>
+        <div className="grid min-w-0 lg:col-span-2">
+          <HomeWeightCard
+            points={weightPoints}
+            latest={latestWeight[0] ?? null}
+            target={fitnessGoal?.targetValue ?? null}
+            today={todayStr}
+          />
+        </div>
       </div>
     </div>
   );
+}
+
+async function hasTasks(userId: string) {
+  const [row] = await db
+    .select({ id: tasks.id })
+    .from(tasks)
+    .where(eq(tasks.userId, userId))
+    .limit(1);
+  return Boolean(row);
 }

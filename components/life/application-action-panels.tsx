@@ -5,17 +5,17 @@ import { ChevronDown } from 'lucide-react';
 
 type Panel = 'edit' | 'stage' | 'history';
 
-const actionClass =
-  'inline-flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-2 text-left text-sm font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
-
 export function ApplicationActionPanels({
   edit,
   stage,
   history,
+  remove,
 }: {
   edit: ReactNode;
   stage: ReactNode;
   history: ReactNode;
+  /** The delete button, at the end of the row. */
+  remove: ReactNode;
 }) {
   const [open, setOpen] = useState<Panel | null>(null);
   const id = useId();
@@ -32,9 +32,9 @@ export function ApplicationActionPanels({
         aria-expanded={expanded}
         aria-controls={`${id}-${panel}`}
         onClick={() => toggle(panel)}
-        className={`${actionClass} ${expanded ? 'border-primary/40 bg-primary/10' : ''}`}
+        className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 sm:px-3 font-semibold hover:bg-accent sm:min-h-9 ${expanded ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
       >
-        <span>{label}</span>
+        {label}
         <ChevronDown
           aria-hidden="true"
           className={`size-4 shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`}
@@ -44,19 +44,32 @@ export function ApplicationActionPanels({
   }
 
   return (
-    <div className="mt-4 min-w-0 border-t pt-4">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {trigger('edit', 'Edit details')}
+    <div className="mt-3 min-w-0 border-t pt-2">
+      <div className="-mx-2 -mb-2 flex flex-wrap items-center gap-1">
+        {trigger('edit', 'Edit')}
         {trigger('stage', 'Update stage')}
+        {trigger('history', 'History')}
+        <span className="ml-auto">{remove}</span>
       </div>
-      <div className="mt-2">{trigger('history', 'Stage history')}</div>
-      <div id={`${id}-edit`} hidden={open !== 'edit'} className="mt-3 min-w-0">
+      <div
+        id={`${id}-edit`}
+        hidden={open !== 'edit'}
+        className="mt-4 min-w-0 rounded-xl border bg-background p-4"
+      >
         {edit}
       </div>
-      <div id={`${id}-stage`} hidden={open !== 'stage'} className="mt-3 min-w-0">
+      <div
+        id={`${id}-stage`}
+        hidden={open !== 'stage'}
+        className="mt-4 min-w-0 rounded-xl border bg-background p-4"
+      >
         {stage}
       </div>
-      <div id={`${id}-history`} hidden={open !== 'history'} className="mt-3 min-w-0">
+      <div
+        id={`${id}-history`}
+        hidden={open !== 'history'}
+        className="mt-4 min-w-0 rounded-xl border bg-background p-4"
+      >
         {history}
       </div>
     </div>

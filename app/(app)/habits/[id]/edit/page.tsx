@@ -1,8 +1,9 @@
 import { requireUser } from '@/lib/auth/session';
 import { notFound } from 'next/navigation';
+import { habitRuleOn } from '@/lib/analytics/habit-month-progress';
 import { getHabitByIdAndUser } from '@/lib/dal/habits';
 import { getUserSettings } from '@/lib/dal/user-settings';
-import { getTodayInTimezone, toDateString } from '@/lib/utils/date';
+import { getTodayInTimezone, shortDate, toDateString } from '@/lib/utils/date';
 import { updateHabitAction } from '@/lib/actions/habit-actions';
 import { HabitForm } from '@/components/habits/habit-form';
 
@@ -10,7 +11,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 
-export const metadata = { title: 'Edit Habit | LifeOS' };
+export const metadata = { title: 'Edit habit' };
 
 interface EditHabitPageProps {
   params: Promise<{ id: string }>;
@@ -23,6 +24,11 @@ export default async function EditHabitPage({ params }: EditHabitPageProps) {
   const habit = await getHabitByIdAndUser(id, user.id);
   if (!habit) notFound();
   const today = toDateString(getTodayInTimezone((await getUserSettings(user.id)).timezone));
+  // The habit row holds the latest planned schedule, which may not have started yet.
+  const current = habitRuleOn(habit, today) ?? habit;
+  const planned = habit.scheduleRevisions
+    .filter((revision) => revision.effectiveDate > today)
+    .sort((first, second) => first.effectiveDate.localeCompare(second.effectiveDate))[0];
 
   // Bind the habit ID into the action
   const boundAction = updateHabitAction.bind(null, habit.id);
@@ -36,10 +42,17 @@ export default async function EditHabitPage({ params }: EditHabitPageProps) {
           </Link>
         </Button>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Edit Habit</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Edit habit</h1>
           <p className="text-sm text-muted-foreground">Update habit details</p>
         </div>
       </div>
+
+      {planned && (
+        <p className="rounded-xl border bg-muted/40 p-4 text-sm">
+          A different schedule is planned from {shortDate(planned.effectiveDate)}. It stays planned
+          unless you change the schedule or dates here.
+        </p>
+      )}
 
       <HabitForm
         action={boundAction}
@@ -49,11 +62,11 @@ export default async function EditHabitPage({ params }: EditHabitPageProps) {
           icon: habit.icon ?? '',
           category: habit.category ?? '',
           monthlyTarget: habit.monthlyTarget,
-          schedule: habit.schedule,
-          startDate: habit.startDate,
-          endDate: habit.endDate ?? '',
+          schedule: current.schedule,
+          startDate: current.startDate,
+          endDate: current.endDate ?? '',
         }}
-        defaultStartDate={habit.startDate}
+        defaultStartDate={current.startDate}
         effectiveDateDefault={today}
       />
     </div>
