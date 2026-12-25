@@ -70,7 +70,7 @@
     "@next/env": "16.5.3",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4",
-    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^24.19.5",
     "@types/nodemailer": "^8.0.2",
