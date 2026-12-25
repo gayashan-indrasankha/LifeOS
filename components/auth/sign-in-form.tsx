@@ -1,106 +1,149 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
-import { signIn } from '@/lib/auth/client';
-import { LoginSchema, type LoginValues } from '@/lib/validations/auth';
+import { CodeForm } from '@/components/auth/code-form';
+import { FormField, FormMessage, PasswordField, SubmitButton } from '@/components/auth/form-parts';
+import { VerifyEmailStep } from '@/components/auth/verify-email-step';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { authClient, signIn } from '@/lib/auth/client';
+import { authErrorMessage } from '@/lib/auth/errors';
+import { LoginSchema, type LoginValues } from '@/lib/validations/auth';
 
-export function SignInForm({ nextPath = '/dashboard' }: { nextPath?: string }) {
+type Step = 'password' | 'verify-email' | 'two-factor';
+
+interface SignInFormProps {
+  nextPath?: string;
+  /** Off in the offline apps, which cannot send a reset code. */
+  canResetPassword?: boolean;
+}
+
+export function SignInForm({ nextPath = '/dashboard', canResetPassword = true }: SignInFormProps) {
   const router = useRouter();
-  const [serverError, setServerError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
+  const [step, setStep] = useState<Step>('password');
+  const [serverError, setServerError] = useState<string>();
+  const [trustDevice, setTrustDevice] = useState(false);
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
     resolver: zodResolver(LoginSchema),
     defaultValues: { email: '', password: '' },
   });
 
+  function finish() {
+    router.replace(nextPath);
+    router.refresh();
+  }
+
+  async function sendSignInCode() {
+    const { error } = await authClient.twoFactor.sendOtp();
+    if (error) return authErrorMessage(error, 'Could not send a code. Try again.');
+  }
+
   async function onSubmit(values: LoginValues) {
-    setServerError(null);
+    setServerError(undefined);
     try {
-      const result = await signIn.email({ email: values.email, password: values.password });
-      if (result.error) {
-        setServerError('The email or password is incorrect. Please try again.');
-        return;
+      const { data, error } = await signIn.email(values);
+      if (error?.code === 'EMAIL_NOT_VERIFIED') {
+        setStep('verify-email');
+      } else if (error) {
+        setServerError(
+          authErrorMessage(error, 'Something went wrong while logging in. Please try again.'),
+        );
+      } else if (data && 'twoFactorRedirect' in data) {
+        const problem = await sendSignInCode();
+        if (problem) setServerError(problem);
+        else setStep('two-factor');
+      } else {
+        finish();
       }
-      router.replace(nextPath);
-      router.refresh();
     } catch {
       setServerError('Unable to log in right now. Please try again.');
     }
   }
 
+  async function verifySignInCode(code: string) {
+    const { error } = await authClient.twoFactor.verifyOtp({ code, trustDevice });
+    if (error) return authErrorMessage(error, 'Could not check the code. Try again.');
+    finish();
+  }
+
+  if (step === 'verify-email') {
+    const { email, password } = getValues();
+    return (
+      <VerifyEmailStep
+        email={email}
+        password={password}
+        onSignedIn={finish}
+        onBack={() => setStep('password')}
+      />
+    );
+  }
+
+  if (step === 'two-factor') {
+    return (
+      <div className="space-y-4">
+        <CodeForm
+          email={getValues('email')}
+          submitLabel="Log in"
+          onSubmit={verifySignInCode}
+          onResend={sendSignInCode}
+        >
+          <label className="flex items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={trustDevice}
+              onChange={(event) => setTrustDevice(event.target.checked)}
+              className="h-4 w-4 accent-primary"
+            />
+            Do not ask again on this device for 30 days
+          </label>
+        </CodeForm>
+        <Button type="button" variant="link" className="w-full" onClick={() => setStep('password')}>
+          Back to log in
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-      <div className="space-y-2">
-        <Label htmlFor="login-email">Email address</Label>
-        <Input
-          id="login-email"
-          type="email"
-          autoComplete="email"
-          placeholder="you@example.com"
-          aria-invalid={Boolean(errors.email)}
-          aria-describedby={errors.email ? 'login-email-error' : undefined}
-          {...register('email')}
-        />
-        {errors.email && (
-          <p id="login-email-error" role="alert" className="text-sm text-destructive">
-            {errors.email.message}
-          </p>
-        )}
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="login-password">Password</Label>
-        <div className="relative">
-          <Input
-            id="login-password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="current-password"
-            className="pr-12"
-            aria-invalid={Boolean(errors.password)}
-            aria-describedby={errors.password ? 'login-password-error' : undefined}
-            {...register('password')}
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="absolute right-1 top-1/2 -translate-y-1/2"
-            onClick={() => setShowPassword((visible) => !visible)}
-            aria-label={showPassword ? 'Hide password' : 'Show password'}
-            aria-pressed={showPassword}
+      <FormField
+        id="login-email"
+        label="Email address"
+        type="email"
+        autoComplete="email"
+        placeholder="you@example.com"
+        error={errors.email?.message}
+        {...register('email')}
+      />
+      <PasswordField
+        id="login-password"
+        label="Password"
+        autoComplete="current-password"
+        error={errors.password?.message}
+        {...register('password')}
+      />
+      {canResetPassword && (
+        <p className="-mt-2 text-right text-sm">
+          <Link
+            href="/forgot-password"
+            className="font-medium text-primary underline-offset-4 hover:underline"
           >
-            {showPassword ? (
-              <EyeOff aria-hidden="true" className="h-4 w-4" />
-            ) : (
-              <Eye aria-hidden="true" className="h-4 w-4" />
-            )}
-          </Button>
-        </div>
-        {errors.password && (
-          <p id="login-password-error" role="alert" className="text-sm text-destructive">
-            {errors.password.message}
-          </p>
-        )}
-      </div>
-      {serverError && (
-        <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {serverError}
+            Forgot password?
+          </Link>
         </p>
       )}
-      <Button type="submit" className="h-10 w-full" disabled={isSubmitting}>
-        {isSubmitting && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
-        {isSubmitting ? 'Logging in…' : 'Log in'}
-      </Button>
+      <FormMessage>{serverError}</FormMessage>
+      <SubmitButton pending={isSubmitting} pendingLabel="Logging in…">
+        Log in
+      </SubmitButton>
     </form>
   );
 }

@@ -3,7 +3,7 @@ export const LIFE_AREAS = [
   'Personal Development',
   'Education & Skills',
   'Career',
-  'Emotional Well-bein',
+  'Emotional Well-being',
   'Fun',
 ] as const;
 
@@ -14,7 +14,9 @@ const legacyAreas: Record<string, string> = {
   'Industry Project': 'Career',
   'Interview Preparation': 'Career',
   'Health & Fitness': 'Fitness',
-  'Mental & Emotional Well-being': 'Emotional Well-bein',
+  'Mental & Emotional Well-being': 'Emotional Well-being',
+  // Earlier versions stored this area with a missing letter.
+  'Emotional Well-bein': 'Emotional Well-being',
   'Fun & Recreation': 'Fun',
   Communication: 'Personal Development',
   Reading: 'Education & Skills',

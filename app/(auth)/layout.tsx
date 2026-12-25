@@ -5,8 +5,8 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   if (await getCurrentUser()) redirect('/dashboard');
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-background to-muted px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-background to-muted px-4 py-10">
       {children}
-    </div>
+    </main>
   );
 }

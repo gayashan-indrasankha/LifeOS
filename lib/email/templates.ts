@@ -79,6 +79,14 @@ export function passwordChangedEmail(to: string): EmailMessage {
   ]);
 }
 
+/** Goes to the previous address, the only one a hijacked session cannot read. */
+export function emailChangedEmail(to: string): EmailMessage {
+  return noticeEmail(to, 'Your LifeOS email was changed', [
+    'Your LifeOS account now uses a different email address, so this one no longer signs in.',
+    'If this was not you, contact the person who runs this LifeOS server right away.',
+  ]);
+}
+
 /** Sent instead of telling the person at the form that the address is taken. */
 export function existingAccountEmail(to: string): EmailMessage {
   return noticeEmail(to, 'You already have a LifeOS account', [
