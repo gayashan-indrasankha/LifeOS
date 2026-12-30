@@ -13,9 +13,17 @@ updates:
       # Keep the types on the Node.js version the app runs on.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
-      # Version 8 needs Vitest 5. Remove this when Vitest is updated.
+      # Vitest 5 needs its coverage package and jest-dom 8 in the same change, and
+      # the tests' types need fixing. Update all three by hand.
+      - dependency-name: 'vitest'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@vitest/*'
+        update-types: ['version-update:semver-major']
       - dependency-name: '@testing-library/jest-dom'
         update-types: ['version-update:semver-major']
+      # typescript-eslint and eslint-config-next do not support TypeScript 7 yet.
+      - dependency-name: 'typescript'
+        versions: ['>=7']
     groups:
       # Next.js and its companions must stay on the same version.
       next:
