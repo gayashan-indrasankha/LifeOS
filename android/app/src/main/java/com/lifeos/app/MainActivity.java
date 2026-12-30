@@ -2,8 +2,8 @@ package com.lifeos.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -24,26 +24,21 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.window.OnBackInvokedDispatcher;
 
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
-import java.net.ServerSocket;
 import java.net.URL;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 public class MainActivity extends Activity {
     private static final int OPEN_BACKUP = 1;
     private static final int SAVE_BACKUP = 2;
-    private static final long MAX_LOG_BYTES = 1024 * 1024;
 
     private WebView webView;
     private FrameLayout frame;
     private TextView status;
-    private Process server;
+    private LocalRuntime localRuntime;
     private String origin;
     private String downloadUrl;
     private ValueCallback<Uri[]> uploadCallback;
@@ -52,18 +47,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        localRuntime = new LocalRuntime(this);
         frame = new FrameLayout(this);
         boolean dark = (getResources().getConfiguration().uiMode
             & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             // Android 15+ places target-SDK-35 content behind the system bars.
-            // Keep the WebView and startup screen inside the visible safe area.
+            // Keep the WebView and startup screen inside the visible safe area, above the keyboard.
             frame.setBackgroundColor(dark ? 0xFF13181F : 0xFFFFFFFF);
             frame.setOnApplyWindowInsetsListener((view, insets) -> {
                 Insets safeArea = insets.getInsets(WindowInsets.Type.systemBars()
-                    | WindowInsets.Type.displayCutout());
+                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 view.setPadding(safeArea.left, safeArea.top, safeArea.right, safeArea.bottom);
-                return insets;
+                return WindowInsets.CONSUMED;
             });
         }
         webView = new WebView(this);
@@ -93,9 +89,7 @@ public class MainActivity extends Activity {
                 if (origin != null && (url.equals(origin) || url.startsWith(origin + "/"))) {
                     return false;
                 }
-                if (url.startsWith("https://")) {
-                    startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
-                }
+                openOutside(request.getUrl());
                 return true;
             }
 
@@ -165,27 +159,63 @@ public class MainActivity extends Activity {
                 webView.loadUrl(origin);
             }
         });
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Apps for Android 16 no longer get onBackPressed.
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
+        }
         chooseAppMode();
+    }
+
+    private void goBack() {
+        if (webView.canGoBack()) webView.goBack();
+        else finish();
+    }
+
+    /** Opens a web page or an email address outside LifeOS. */
+    private void openOutside(Uri link) {
+        String action;
+        if ("https".equals(link.getScheme())) action = Intent.ACTION_VIEW;
+        else if ("mailto".equals(link.getScheme())) action = Intent.ACTION_SENDTO;
+        else return;
+        try {
+            startActivity(new Intent(action, link));
+        } catch (ActivityNotFoundException error) {
+            Toast.makeText(this, "No app on this phone can open that link.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void chooseAppMode() {
         if (BuildConfig.LIFEOS_CLOUD_URL.isEmpty()) {
-            new Thread(this::startLocalApp, "lifeos-startup").start();
+            startLocalApp();
             return;
         }
-        File localDatabase = new File(new File(getFilesDir(), "data"), "database");
-        if (!localDatabase.exists()) {
+        if (!localRuntime.hasData()) {
             openCloudApp();
             return;
         }
         new AlertDialog.Builder(this)
             .setTitle("Move LifeOS data online")
             .setMessage("This phone has LifeOS data stored locally. Open the local app to export a JSON backup, then sign in online and restore it there. Your local data will stay on this phone.")
-            .setPositiveButton("Open local data", (dialog, which) ->
-                new Thread(this::startLocalApp, "lifeos-startup").start())
+            .setPositiveButton("Open local data", (dialog, which) -> startLocalApp())
             .setNeutralButton("Open online LifeOS", (dialog, which) -> openCloudApp())
             .setNegativeButton("Cancel", (dialog, which) -> finish())
             .show();
+    }
+
+    private void startLocalApp() {
+        new Thread(() -> {
+            try {
+                String started = localRuntime.start();
+                runOnUiThread(() -> {
+                    origin = started;
+                    status.setVisibility(View.GONE);
+                    webView.loadUrl(origin);
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> status.setText("LifeOS could not start.\n\n" + error.getMessage()));
+            }
+        }, "lifeos-startup").start();
     }
 
     private void openCloudApp() {
@@ -229,131 +259,6 @@ public class MainActivity extends Activity {
             + "else warm();"
             + "},1000);"
             + "})()", null);
-    }
-
-    private void startLocalApp() {
-        try {
-            File runtime = extractRuntime();
-            File node = new File(getApplicationInfo().nativeLibraryDir, "libnode.so");
-            if (!node.exists()) throw new IOException("Android Node runtime is missing.");
-            File dataDir = new File(getFilesDir(), "data");
-            if (!dataDir.exists() && !dataDir.mkdirs()) throw new IOException("Cannot create data folder.");
-            int port;
-            try (ServerSocket socket = new ServerSocket(0)) {
-                port = socket.getLocalPort();
-            }
-            origin = "http://127.0.0.1:" + port;
-            ProcessBuilder builder = new ProcessBuilder(
-                node.getAbsolutePath(), new File(runtime, "android/launcher.cjs").getAbsolutePath());
-            builder.directory(runtime);
-            builder.redirectErrorStream(true);
-            builder.environment().put("PORT", Integer.toString(port));
-            builder.environment().put("LIFEOS_ANDROID_DATA_DIR", dataDir.getAbsolutePath());
-            builder.environment().put("HOME", getFilesDir().getAbsolutePath());
-            builder.environment().put("TMPDIR", getCacheDir().getAbsolutePath());
-            server = builder.start();
-            captureServerLog(server, new File(dataDir, "server.log"));
-            for (int attempt = 0; attempt < 240; attempt++) {
-                if (!server.isAlive()) throw new IOException("LifeOS stopped during startup. Check server.log.");
-                HttpURLConnection connection = null;
-                try {
-                    connection = (HttpURLConnection) new URL(origin + "/api/health").openConnection();
-                    connection.setConnectTimeout(1000);
-                    connection.setReadTimeout(1000);
-                    if (connection.getResponseCode() == 200) {
-                        runOnUiThread(() -> {
-                            status.setVisibility(View.GONE);
-                            webView.loadUrl(origin);
-                        });
-                        return;
-                    }
-                } catch (IOException ignored) {
-                    // The local server is still starting.
-                } finally {
-                    if (connection != null) connection.disconnect();
-                }
-                Thread.sleep(500);
-            }
-            throw new IOException("LifeOS did not become ready. Check server.log.");
-        } catch (Exception error) {
-            runOnUiThread(() -> status.setText("LifeOS could not start.\n\n" + error.getMessage()));
-        }
-    }
-
-    private File extractRuntime() throws IOException {
-        File target = new File(getFilesDir(), "runtime-" + BuildConfig.VERSION_NAME);
-        File marker = new File(target, "android/launcher.cjs");
-        long packageUpdateTime;
-        try {
-            packageUpdateTime = getPackageManager()
-                .getPackageInfo(getPackageName(), 0).lastUpdateTime;
-        } catch (PackageManager.NameNotFoundException error) {
-            throw new IOException("Cannot identify the installed LifeOS package.", error);
-        }
-        if (marker.exists() && getPreferences(MODE_PRIVATE)
-            .getLong("runtime-package-update-time", 0) == packageUpdateTime) return target;
-        File temporary = new File(getFilesDir(), "runtime-extract");
-        deleteTree(temporary);
-        if (!temporary.mkdirs()) throw new IOException("Cannot create runtime folder.");
-        String allowed = temporary.getCanonicalPath() + File.separator;
-        try (ZipInputStream zip = new ZipInputStream(getAssets().open("lifeos-runtime.zip"))) {
-            ZipEntry entry;
-            byte[] buffer = new byte[64 * 1024];
-            while ((entry = zip.getNextEntry()) != null) {
-                File output = new File(temporary, entry.getName());
-                if (!output.getCanonicalPath().startsWith(allowed)) {
-                    throw new IOException("Invalid runtime archive path.");
-                }
-                if (entry.isDirectory()) {
-                    if (!output.isDirectory() && !output.mkdirs()) throw new IOException("Cannot create folder.");
-                } else {
-                    File parent = output.getParentFile();
-                    if (!parent.isDirectory() && !parent.mkdirs()) throw new IOException("Cannot create folder.");
-                    try (FileOutputStream file = new FileOutputStream(output)) {
-                        int count;
-                        while ((count = zip.read(buffer)) != -1) file.write(buffer, 0, count);
-                    }
-                }
-                zip.closeEntry();
-            }
-        }
-        if (!new File(temporary, "android/launcher.cjs").exists()) {
-            throw new IOException("The bundled LifeOS app is incomplete.");
-        }
-        deleteTree(target);
-        if (!temporary.renameTo(target)) throw new IOException("Cannot install runtime files.");
-        if (!getPreferences(MODE_PRIVATE).edit()
-            .putLong("runtime-package-update-time", packageUpdateTime).commit()) {
-            throw new IOException("Cannot record the installed LifeOS version.");
-        }
-        return target;
-    }
-
-    private void captureServerLog(Process process, File log) {
-        new Thread(() -> {
-            try (InputStream input = process.getInputStream();
-                 FileOutputStream output = new FileOutputStream(log, true)) {
-                byte[] buffer = new byte[8192];
-                int count;
-                while ((count = input.read(buffer)) != -1) {
-                    // Start over when full, so the log cannot fill the phone.
-                    if (output.getChannel().size() + count > MAX_LOG_BYTES)
-                        output.getChannel().truncate(0);
-                    output.write(buffer, 0, count);
-                }
-            } catch (IOException ignored) {
-                // The startup screen reports failure if the server exits.
-            }
-        }, "lifeos-server-log").start();
-    }
-
-    private void deleteTree(File file) throws IOException {
-        if (!file.exists()) return;
-        if (file.isDirectory()) {
-            File[] children = file.listFiles();
-            if (children != null) for (File child : children) deleteTree(child);
-        }
-        if (!file.delete()) throw new IOException("Cannot clean old runtime files.");
     }
 
     @Override
@@ -406,13 +311,13 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
+        // Android 15 and older. Newer versions use the callback set in onCreate.
+        goBack();
     }
 
     @Override
     protected void onDestroy() {
-        if (server != null) server.destroy();
+        localRuntime.stop();
         webView.destroy();
         super.onDestroy();
     }

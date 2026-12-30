@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { CheckCircle2 } from 'lucide-react';
+import { LegalLinks } from '@/components/legal/legal-links';
 import { BrandLogo } from '@/components/layout/brand-logo';
 
 interface AuthShellProps {
@@ -47,6 +48,7 @@ export function AuthShell({
         </div>
         {children}
         <p className="mt-7 text-center text-sm text-muted-foreground">{footer}</p>
+        <LegalLinks className="mt-4 justify-center" />
       </div>
     </div>
   );

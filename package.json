@@ -39,7 +39,8 @@
     "android:prepare": "npm run build && npm run android:stage",
     "android:smoke": "node scripts/smoke-android-server.cjs",
     "android:apk": "npm run icons:generate && npm run android:prepare && npm run android:smoke && node scripts/build-android.mjs",
-    "android:release-apk": "npm run icons:generate && npm run android:prepare && npm run android:smoke && node scripts/build-android.mjs --release"
+    "android:release-apk": "npm run icons:generate && npm run android:prepare && npm run android:smoke && node scripts/build-android.mjs --release",
+    "android:play": "npm run icons:generate && node scripts/build-android.mjs --play"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",

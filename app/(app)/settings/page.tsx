@@ -3,6 +3,7 @@ import { AccountSection } from '@/components/account/account-section';
 import { requireUser } from '@/lib/auth/session';
 import { getMealTemplates } from '@/lib/dal/nutrition';
 import { getUserSettings } from '@/lib/dal/user-settings';
+import { LegalLinks } from '@/components/legal/legal-links';
 import { NutritionSettings } from '@/components/nutrition/nutrition-settings';
 import { BackupImport } from '@/components/settings/backup-import';
 import { SettingsForm } from '@/components/settings/settings-form';
@@ -63,6 +64,8 @@ export default async function SettingsPage() {
           <BackupImport />
         </div>
       </section>
+
+      <LegalLinks />
     </div>
   );
 }

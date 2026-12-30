@@ -12,6 +12,7 @@ const serverEnvSchema = z
     NEXT_PUBLIC_APP_URL: z.url().optional(),
     SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
     EMAIL_FROM: z.string().min(3).max(320).optional(),
+    CONTACT_EMAIL: z.email().optional(),
   })
   .refine((values) => !values.SMTP_URL || values.EMAIL_FROM, { path: ['EMAIL_FROM'] });
 
@@ -33,6 +34,7 @@ export function parseServerEnv(values: Record<string, string | undefined>) {
     // An empty line in an env file means "not configured", not an invalid URL.
     SMTP_URL: values.SMTP_URL || undefined,
     EMAIL_FROM: values.EMAIL_FROM || undefined,
+    CONTACT_EMAIL: values.CONTACT_EMAIL || undefined,
   });
   if (!result.success) {
     const names = result.error.issues.map((issue) => issue.path.join('.')).join(', ');

@@ -6,7 +6,15 @@ import path from 'node:path';
 import { verifyCloudOrigin } from './verify-cloud-origin.mjs';
 
 const root = process.cwd();
+// The Google Play bundle has no server inside, and is signed afterwards with jarsigner,
+// so its key and password never have to reach this script.
+const play = process.argv.includes('--play');
 const release = process.argv.includes('--release');
+if (play && !process.env.LIFEOS_CLOUD_URL) {
+  throw new Error(
+    'Set LIFEOS_CLOUD_URL to the online LifeOS address before building for Google Play.',
+  );
+}
 if (release) {
   for (const key of [
     'LIFEOS_ANDROID_KEYSTORE',
@@ -31,8 +39,8 @@ const gradle = existsSync(localGradle)
   : path.join(root, 'android', process.platform === 'win32' ? 'gradlew.bat' : 'gradlew');
 
 for (const [name, file] of [
-  ['Android SDK', path.join(sdk, 'platforms', 'android-35', 'android.jar')],
-  ['Android Node runtime', runtime],
+  ['Android SDK', path.join(sdk, 'platforms', 'android-36', 'android.jar')],
+  ...(play ? [] : [['Android Node runtime', runtime]]),
   ['Gradle wrapper', gradle],
 ]) {
   try {
@@ -43,19 +51,13 @@ for (const [name, file] of [
 }
 if (!process.env.JAVA_HOME) throw new Error('Set JAVA_HOME to JDK 17 or newer.');
 
+const task = play ? 'bundlePlayRelease' : release ? 'assembleDirectRelease' : 'assembleDirectDebug';
 const exitCode = await new Promise((resolve, reject) => {
   const windows = process.platform === 'win32';
   const command = windows ? process.env.ComSpec || 'C:\\Windows\\System32\\cmd.exe' : gradle;
   const args = windows
-    ? [
-        '/d',
-        '/c',
-        gradle,
-        release ? 'assembleRelease' : 'assembleDebug',
-        '--no-daemon',
-        '--console=plain',
-      ]
-    : [release ? 'assembleRelease' : 'assembleDebug', '--no-daemon', '--console=plain'];
+    ? ['/d', '/c', gradle, task, '--no-daemon', '--console=plain']
+    : [task, '--no-daemon', '--console=plain'];
   const build = spawn(command, args, {
     cwd: path.join(root, 'android'),
     stdio: 'inherit',
@@ -70,19 +72,19 @@ const version = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8
 const outputDir = path.join(root, 'dist-android');
 await mkdir(outputDir, { recursive: true });
 const variant = release ? 'release' : 'debug';
-const apk = path.join(
-  root,
-  'android',
-  'app',
-  'build',
-  'outputs',
-  'apk',
-  variant,
-  `app-${variant}.apk`,
-);
-const output = path.join(outputDir, `LifeOS-${version}-arm64${release ? '-release' : ''}.apk`);
-await copyFile(apk, output);
+const outputs = path.join(root, 'android', 'app', 'build', 'outputs');
+const [built, name] = play
+  ? [
+      path.join(outputs, 'bundle', 'playRelease', 'app-play-release.aab'),
+      `LifeOS-${version}-play-unsigned.aab`,
+    ]
+  : [
+      path.join(outputs, 'apk', 'direct', variant, `app-direct-${variant}.apk`),
+      `LifeOS-${version}-arm64${release ? '-release' : ''}.apk`,
+    ];
+const output = path.join(outputDir, name);
+await copyFile(built, output);
 const hash = createHash('sha256')
   .update(await readFile(output))
   .digest('hex');
-console.log(`APK: ${output}\nSHA-256: ${hash}`);
+console.log(`Built: ${output}\nSHA-256: ${hash}`);

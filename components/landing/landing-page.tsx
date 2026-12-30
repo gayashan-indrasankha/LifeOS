@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { BrandLogo } from '@/components/layout/brand-logo';
+import { LegalLinks } from '@/components/legal/legal-links';
 import { Button } from '@/components/ui/button';
 import { ProductShot } from './product-shot';
 
@@ -204,6 +205,7 @@ export function LandingPage() {
             </Button>
           </div>
         </div>
+        <LegalLinks className="mx-auto max-w-6xl px-4 pb-6 sm:px-6" />
       </footer>
     </div>
   );
