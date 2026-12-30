@@ -4,6 +4,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+### Added
+
+- License: CC BY-NC-ND 4.0.
+
 ## [1.0.0] - 2026-12-30
 
 ### Added

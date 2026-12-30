@@ -1,5 +1,6 @@
 appId: com.habitflow.desktop
 productName: LifeOS
+copyright: Copyright © 2026 Gayashan Indrasankha
 asar: false
 compression: store
 directories:
