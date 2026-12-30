@@ -82,7 +82,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "@vitest/coverage-v8": "^4.1.12",
     "drizzle-kit": "^0.31.11",
-    "electron": "^44.5.1",
+    "electron": "^45.8.2",
     "electron-builder": "^26.15.3",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
