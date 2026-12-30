@@ -7,12 +7,13 @@ def (major, minor, patch) = packageInfo.version.tokenize('.').collect { it as in
 
 android {
     namespace 'com.lifeos.app'
-    compileSdk 35
+    compileSdk 36
+    buildToolsVersion '36.0.0'
 
     defaultConfig {
         applicationId 'com.lifeos.app'
         minSdk 26
-        targetSdk 35
+        targetSdk 36
         // package.json holds the only version number; 1.2.3 becomes code 10203.
         versionCode major * 10000 + minor * 100 + patch
         versionName packageInfo.version
@@ -28,12 +29,26 @@ android {
         buildConfigField 'String', 'LIFEOS_CLOUD_URL', "\"${cloudUrl}\""
     }
 
+    flavorDimensions 'channel'
+    productFlavors {
+        // Installed by hand. Can also run LifeOS on the phone without internet.
+        direct {
+            dimension 'channel'
+        }
+        // Google Play. Only opens the online service, so it carries no server or native code.
+        // The ID can never change after the first upload.
+        play {
+            dimension 'channel'
+            applicationId 'com.gayashanindrasankha.lifeos'
+        }
+    }
+
     buildFeatures {
         buildConfig true
     }
 
     sourceSets {
-        main {
+        direct {
             assets.srcDirs += [layout.buildDirectory.dir('generated/lifeosAssets')]
             jniLibs.srcDirs += [layout.buildDirectory.dir('generated/lifeosJniLibs')]
         }
@@ -93,6 +108,14 @@ tasks.register('copyLifeOsNode', Copy) {
     into layout.buildDirectory.dir('generated/lifeosJniLibs/arm64-v8a')
 }
 
-tasks.named('preBuild') {
+tasks.matching { it.name ==~ /preDirect\w+Build/ }.configureEach {
     dependsOn 'bundleLifeOsRuntime', 'copyLifeOsNode'
+}
+
+tasks.matching { it.name ==~ /prePlay\w+Build/ }.configureEach {
+    doFirst {
+        if (!System.getenv('LIFEOS_CLOUD_URL')) {
+            throw new GradleException('Set LIFEOS_CLOUD_URL: the Google Play app needs the online address.')
+        }
+    }
 }

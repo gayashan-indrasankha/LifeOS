@@ -29,3 +29,4 @@ Copy this list into the release pull request.
 - [ ] `npm run android:release-apk` with the release key ([guide](android.md))
 - [ ] Install over the previous version: the account and data are still there
 - [ ] Offline variant: register, close, and reopen in airplane mode
+- [ ] Google Play: `npm run android:play`, sign, and upload ([guide](android.md#google-play))

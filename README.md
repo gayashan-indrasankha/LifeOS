@@ -188,7 +188,7 @@ More: [deployment](docs/deployment.md) · [Windows](docs/desktop.md) · [Android
 ## Limits
 
 - Offline apps do not sync with the website. Moving data is an export and an import.
-- The Windows installer is not code signed, and the Android app supports ARM64 devices only.
+- The Windows installer is not code signed, and the offline Android app supports ARM64 devices only.
 - Two-step sign-in uses email, not an authenticator app or a passkey.
 
 ## About me

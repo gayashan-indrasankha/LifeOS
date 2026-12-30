@@ -14,6 +14,7 @@ Set these for **Production** in Vercel. Never put real values in Git.
 | `NEXT_PUBLIC_APP_URL`   | The same address                                                                             |
 | `SMTP_URL`              | Mail server for verification codes, see below                                                |
 | `EMAIL_FROM`            | Sender, for example `LifeOS <you@example.com>`                                               |
+| `CONTACT_EMAIL`         | Optional. Shown publicly on the privacy and account deletion pages                           |
 | `REALTIME_DATABASE_URL` | Optional. Direct database URL for live updates; by default it is derived from a Neon address |
 
 `MIGRATION_DATABASE_URL` is optional and used only on the computer that runs migrations. Use the Neon **direct** URL for it.

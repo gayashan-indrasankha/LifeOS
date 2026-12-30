@@ -7,6 +7,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 ### Added
 
 - License: CC BY-NC-ND 4.0.
+- Public privacy policy and account deletion pages.
+- An Android version for Google Play: online only, on every processor type, built for Android 16.
+
+### Changed
+
+- The Android app keeps its place when the screen turns or the theme changes, and stays above the keyboard.
 
 ## [1.0.0] - 2026-12-30
 
