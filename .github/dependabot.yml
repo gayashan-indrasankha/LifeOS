@@ -5,6 +5,17 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # PGlite 0.6 moves to PostgreSQL 19, which cannot open data saved by the
+      # offline apps. Update it by hand, together with a data transfer.
+      - dependency-name: '@electric-sql/pglite*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # Keep the types on the Node.js version the app runs on.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # Version 8 needs Vitest 5. Remove this when Vitest is updated.
+      - dependency-name: '@testing-library/jest-dom'
+        update-types: ['version-update:semver-major']
     groups:
       # Next.js and its companions must stay on the same version.
       next:
