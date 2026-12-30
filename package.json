@@ -2,6 +2,8 @@
   "name": "lifeos",
   "version": "1.0.0",
   "private": true,
+  "license": "CC-BY-NC-ND-4.0",
+  "author": "Gayashan Indrasankha",
   "engines": {
     "node": "24.x"
   },

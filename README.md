@@ -9,6 +9,7 @@ A full-stack planning app for the web, Windows and Android. Designed, built, tes
 [![Quality gate](https://github.com/gayashan-indrasankha/LifeOS/actions/workflows/ci.yml/badge.svg)](https://github.com/gayashan-indrasankha/LifeOS/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/gayashan-indrasankha/LifeOS/actions/workflows/codeql.yml/badge.svg)](https://github.com/gayashan-indrasankha/LifeOS/actions/workflows/codeql.yml)
 [![Windows installer](https://github.com/gayashan-indrasankha/LifeOS/actions/workflows/desktop-check.yml/badge.svg)](https://github.com/gayashan-indrasankha/LifeOS/actions/workflows/desktop-check.yml)
+[![License: CC BY-NC-ND 4.0](https://img.shields.io/badge/license-CC_BY--NC--ND_4.0-lightgrey)](LICENSE)
 
 **[Live app](https://lifeos-gayashan-2026.vercel.app)** · **[Tour](#tour)** · **[Architecture](#architecture)** · **[Hard problems](#hard-problems)** · **[Run it](#run-it)**
 
@@ -193,3 +194,9 @@ More: [deployment](docs/deployment.md) · [Windows](docs/desktop.md) · [Android
 ## About me
 
 I am **Gayashan Indrasankha**. I am looking for a **software engineering internship**, and I am also interested in AI engineering. LifeOS is where I practise owning a product from the first table to the shipped installer. You can reach me on [GitHub](https://github.com/gayashan-indrasankha).
+
+## License
+
+© 2026 Gayashan Indrasankha · [CC BY-NC-ND 4.0](LICENSE)
+
+For commercial use or modified versions, [ask me first](https://github.com/gayashan-indrasankha). Third-party parts keep their own licenses.
