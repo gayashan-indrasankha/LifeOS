@@ -2,10 +2,10 @@
 
 There are two versions of the app:
 
-| Version     | Gradle flavor | Application ID                   | Contents                                                          |
-| ----------- | ------------- | -------------------------------- | ----------------------------------------------------------------- |
-| Direct      | `direct`      | `com.lifeos.app`                 | Installed by hand. ARM64 only, with the local server and database |
-| Google Play | `play`        | `com.gayashanindrasankha.lifeos` | Opens the online service. No server, no native code               |
+| Version     | Gradle flavor | Application ID         | Contents                                                          |
+| ----------- | ------------- | ---------------------- | ----------------------------------------------------------------- |
+| Direct      | `direct`      | `com.lifeos.app`       | Installed by hand. ARM64 only, with the local server and database |
+| Google Play | `play`        | `com.zinexlabs.lifeos` | Opens the online service. No server, no native code               |
 
 They have different IDs and keys, so both can be installed on one phone. To build the second one, see [Google Play](#google-play). Everything else on this page is about the direct version.
 

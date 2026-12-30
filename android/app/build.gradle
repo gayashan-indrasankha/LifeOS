@@ -39,7 +39,7 @@ android {
         // The ID can never change after the first upload.
         play {
             dimension 'channel'
-            applicationId 'com.gayashanindrasankha.lifeos'
+            applicationId 'com.zinexlabs.lifeos'
         }
     }
 
